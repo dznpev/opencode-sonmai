@@ -20,6 +20,12 @@ export function TypographySection(props: { preset: Preset; onChange: (patch: Par
   const uiOn = () => props.preset.typography.uiFont !== null
   const codeOn = () => props.preset.typography.codeFont !== null
 
+  const isApplied = (role: FontRole, stack: string) => {
+    if (role === "ui") return props.preset.typography.uiFont === stack
+    if (role === "code") return props.preset.typography.codeFont === stack
+    return false
+  }
+
   const setFont = (role: "ui" | "code", stack: string | null) => {
     const next = { ...props.preset.typography }
     if (role === "ui") next.uiFont = stack
@@ -50,7 +56,7 @@ export function TypographySection(props: { preset: Preset; onChange: (patch: Par
           <Show when={p.role !== "terminal"}>
             <ctx.ui.Button
               size="small"
-              variant={p.role === "ui" ? (uiOn() ? "contrast" : "neutral") : codeOn() ? "contrast" : "neutral"}
+              variant={isApplied(p.role, p.entry.stack) ? "contrast" : "neutral"}
               onClick={() => setFont(p.role === "ui" ? "ui" : "code", p.entry.stack)}
             >
               {ctx.t("typography.use")}

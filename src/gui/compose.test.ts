@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { DEFAULT_PRESET } from "./preset.ts"
-import { writePreset, composeCss } from "./compose.ts"
+import { composeCss, writePreset } from "./compose.ts"
 
 function draft(): typeof DEFAULT_PRESET {
   return JSON.parse(JSON.stringify(DEFAULT_PRESET))
@@ -31,13 +31,18 @@ test("writePreset replaces only the patched section's changed keys", () => {
   assert.equal(d.cursor.lightSize, 300, "an untouched key in the patched section must survive")
 })
 
-test("writePreset replaces the whole value on a full preset patch", () => {
+test("an import replaces recommends rather than merging stale advice", () => {
   const d = draft()
-  const replacement = { ...DEFAULT_PRESET, name: "Imported", effects: { ...DEFAULT_PRESET.effects, enabled: true } }
-  writePreset(d, replacement)
-  assert.equal(d.name, "Imported")
-  assert.equal(d.effects.enabled, true)
-  assert.equal(d, d)
+  d.recommends = { theme: "sonmai:ink", uiFont: "Inter" }
+  writePreset(d, { ...DEFAULT_PRESET, recommends: {} })
+  assert.deepEqual(d.recommends, {}, "an imported preset with no advice must clear the old advice")
+})
+
+test("an import can clear a cursor image with null", () => {
+  const d = draft()
+  d.cursor.image = "data:image/png;base64,iVBORw0KGgo="
+  writePreset(d, { cursor: { ...d.cursor, image: null } })
+  assert.equal(d.cursor.image, null)
 })
 
 test("a round trip through writePreset produces the CSS a direct compose would", () => {
@@ -48,21 +53,21 @@ test("a round trip through writePreset produces the CSS a direct compose would",
   }
   writePreset(d, patch)
   const direct = { ...DEFAULT_PRESET, ...patch }
-  assert.equal(composeCss(d, { reduced: false }), composeCss(direct, { reduced: false }))
+  assert.equal(composeCss(d), composeCss(direct))
 })
 
 test("an empty preset emits nothing", () => {
-  assert.equal(composeCss(DEFAULT_PRESET, { reduced: false }), "")
+  assert.equal(composeCss(DEFAULT_PRESET), "")
 })
 
 test("a hostile font cannot escape into another rule", () => {
   const hostile = { ...DEFAULT_PRESET, typography: { ...DEFAULT_PRESET.typography, uiFont: "x; } body { display:none }" } }
-  assert.equal(composeCss(hostile, { reduced: false }), composeCss(DEFAULT_PRESET, { reduced: false }))
+  assert.equal(composeCss(hostile), composeCss(DEFAULT_PRESET))
 })
 
 test("a valid font override reaches the stylesheet", () => {
   const p = { ...DEFAULT_PRESET, typography: { ...DEFAULT_PRESET.typography, uiFont: '"Be Vietnam Pro", sans-serif' } }
-  assert.match(composeCss(p, { reduced: false }), /--font-family-sans: "Be Vietnam Pro", sans-serif !important/)
+  assert.match(composeCss(p), /--font-family-sans: "Be Vietnam Pro", sans-serif !important/)
 })
 
 test("order is typography, then effects, then cursor", () => {
@@ -72,7 +77,18 @@ test("order is typography, then effects, then cursor", () => {
     effects: { ...DEFAULT_PRESET.effects, enabled: true, background: "aurora" as const },
     cursor: { ...DEFAULT_PRESET.cursor, light: true },
   }
-  const css = composeCss(p, { reduced: false })
+  const css = composeCss(p)
   assert.ok(css.indexOf("--font-weight-regular") < css.indexOf("@keyframes"))
   assert.ok(css.indexOf("@keyframes") < css.indexOf("--sonmai-pointer-x"))
+})
+
+test("the whole stylesheet is balanced", () => {
+  const p = {
+    ...DEFAULT_PRESET,
+    typography: { ...DEFAULT_PRESET.typography, weight: 530, scale: 1.1 },
+    effects: { ...DEFAULT_PRESET.effects, enabled: true, background: "grain" as const, entrance: true, hover: true, panel: true },
+    cursor: { ...DEFAULT_PRESET.cursor, light: true, trail: true },
+  }
+  const css = composeCss(p)
+  assert.equal((css.match(/{/g) ?? []).length, (css.match(/}/g) ?? []).length)
 })

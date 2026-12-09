@@ -23,18 +23,24 @@ export function generateCursorSvg(shape: CursorShape, color: string): string {
   return `data:image/svg+xml;base64,${base64Utf8(svg)}`
 }
 
-/** The cursor declaration is the only part that is opt-in; there is no
- *  "custom cursor" flag, so a custom image is what turns it on. */
+/**
+ * The custom cursor has to beat the app's own descendant rules (`cursor: pointer` on
+ * buttons, `cursor: text` on inputs). A declaration on `:root` alone loses, because the
+ * app sets `cursor` on the descendants themselves. So the declaration is emitted for the
+ * same broad element set, and inputs and text areas keep a text cursor — a dot over a
+ * text field is worse than no custom cursor.
+ */
+const CURSOR_TARGETS = `:root:root[data-sonmai] *:not(input):not(textarea):not([contenteditable])`
+
 export function cursorCss(p: Preset): string {
   const c = p.cursor
   const decls: string[] = []
   const blocks: string[] = []
 
-  if (c.image !== null) {
-    if (isValidCursorImage(c.image)) {
-      decls.push(`--sonmai-cursor: url("${c.image}")`)
-      decls.push(`cursor: url("${c.image}") 4 4, auto`)
-    }
+  if (c.image !== null && isValidCursorImage(c.image)) {
+    blocks.push(`${CURSOR_TARGETS} {
+  cursor: url("${c.image}") 4 4, auto !important;
+}`)
   }
 
   if (c.light) {
@@ -42,8 +48,7 @@ export function cursorCss(p: Preset): string {
     decls.push(`--sonmai-pointer-size: ${size}px`)
     decls.push(`--sonmai-pointer-x: 50vw`)
     decls.push(`--sonmai-pointer-y: 50vh`)
-    blocks.push(`:root:root[data-sonmai]::after {
-  content: "";
+    blocks.push(`[data-sonmai-pointer] {
   position: fixed;
   left: 0;
   top: 0;
@@ -67,11 +72,11 @@ export function cursorCss(p: Preset): string {
   }
 
   if (n > 0) {
-    blocks.push(`:root:root[data-sonmai]::before {
+    blocks.push(`[data-sonmai-pointer]::after {
   content: "";
-  position: fixed;
-  left: var(--sonmai-pointer-x);
-  top: var(--sonmai-pointer-y);
+  position: absolute;
+  left: 50%;
+  top: 50%;
   width: 10px;
   height: 10px;
   margin: -5px 0 0 -5px;
@@ -79,8 +84,6 @@ export function cursorCss(p: Preset): string {
   background: currentColor;
   opacity: var(--sonmai-trail-0-opacity);
   pointer-events: none;
-  z-index: 0;
-  will-change: transform;
 }`)
   }
 

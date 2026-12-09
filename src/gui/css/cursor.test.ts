@@ -21,9 +21,22 @@ test("an invalid image emits no cursor declaration", () => {
   assert.equal(cursorCss(withCursor({ image: "javascript:alert(1)" })).includes("cursor:"), false)
 })
 
-test("the pointer light emits non-interactive styling", () => {
+test("the custom cursor beats the app's own descendant rules", () => {
+  const css = cursorCss(withCursor({ image: "data:image/png;base64,iVBORw0KGgo=" }))
+  assert.match(css, /!important/, "the app sets cursor on buttons and inputs; without !important it wins")
+  assert.match(css, /\[data-sonmai\] \*/, "a :root-only declaration loses to descendant rules")
+})
+
+test("text fields keep a text cursor", () => {
+  const css = cursorCss(withCursor({ image: "data:image/png;base64,iVBORw0KGgo=" }))
+  assert.match(css, /:not\(input\)/)
+  assert.match(css, /:not\(textarea\)/)
+})
+
+test("the pointer light styles a real element, not a pseudo-element", () => {
   const css = cursorCss(withCursor({ light: true }))
-  assert.match(css, /--sonmai-pointer-x/)
+  assert.match(css, /\[data-sonmai-pointer\]/)
+  assert.match(css, /position:\s*fixed/)
   assert.match(css, /pointer-events:\s*none/)
 })
 
@@ -33,11 +46,11 @@ test("trail count is clamped", () => {
   assert.equal(trailCount(withCursor({ trail: true, trailCount: 99 })), TRAIL_MAX)
 })
 
-test("trail emits one rule per node", () => {
+test("trail emits its opacity custom properties", () => {
   const css = cursorCss(withCursor({ trail: true, trailCount: 3 }))
-  assert.match(css, /--sonmai-trail-0/)
-  assert.match(css, /--sonmai-trail-2/)
-  assert.equal(css.includes("--sonmai-trail-3"), false)
+  assert.match(css, /--sonmai-trail-0-opacity/)
+  assert.match(css, /--sonmai-trail-2-opacity/)
+  assert.equal(css.includes("--sonmai-trail-3-opacity"), false)
 })
 
 test("generated artwork is a base64 SVG data URI", () => {

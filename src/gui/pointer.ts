@@ -2,7 +2,8 @@ export interface PointerLayerOptions {
   root: HTMLElement
   raf: (cb: () => void) => number
   cancel: (id: number) => void
-  create?: () => HTMLElement
+  /** Creates the visual layer. The caller supplies one that matches the emitted CSS. */
+  create: () => HTMLElement
 }
 
 export interface PointerLayer {
@@ -13,7 +14,8 @@ export interface PointerLayer {
 
 /**
  * One pointermove listener, coalesced through a single animation frame, writing two
- * custom properties on the root. The layer element is created lazily on start().
+ * custom properties on the root. `start()` is idempotent: it attaches once and reuses the
+ * element it already created, so toggling the effect cannot stack nodes.
  */
 export function createPointerLayer(opts: PointerLayerOptions): PointerLayer {
   let running = false
@@ -42,11 +44,10 @@ export function createPointerLayer(opts: PointerLayerOptions): PointerLayer {
     start() {
       if (running) return
       running = true
-      const create =
-        opts.create ??
-        (() => (typeof document !== "undefined" ? document.createElement("div") : ({} as unknown as HTMLElement)))
-      element = create()
-      opts.root.append(element)
+      if (!element) {
+        element = opts.create()
+        opts.root.append(element)
+      }
       opts.root.addEventListener("pointermove", onMove as EventListener)
     },
     stop() {

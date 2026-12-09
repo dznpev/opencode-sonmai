@@ -31,11 +31,11 @@ test("a read failure is not reduced, and never throws", () => {
   assert.equal(readMotion(doc({}, true), mm(false)), false)
 })
 
-test("a matchMedia failure is not reduced, and never throws", () => {
+test("a matchMedia failure fails closed, and never throws", () => {
   const boom = () => {
     throw new Error("boom")
   }
-  assert.equal(readMotion(doc(), boom), false)
+  assert.equal(readMotion(doc(), boom), true, "an accessibility gate should fail safe")
 })
 
 test("an unrecognised attribute value falls through to the OS", () => {

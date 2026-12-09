@@ -31,7 +31,7 @@ function harness(): Harness {
 
 test("start attaches one listener and appends one layer", () => {
   const h = harness()
-  const p = createPointerLayer({ root: h.root, raf: h.raf, cancel: () => {} })
+  const p = createPointerLayer({ root: h.root, raf: h.raf, cancel: () => {}, create: () => ({}) as HTMLElement })
   p.start()
   assert.deepEqual(h.listeners, ["+pointermove"])
   assert.equal(h.appended.length, 1)
@@ -39,7 +39,7 @@ test("start attaches one listener and appends one layer", () => {
 
 test("start twice does not double-attach", () => {
   const h = harness()
-  const p = createPointerLayer({ root: h.root, raf: h.raf, cancel: () => {} })
+  const p = createPointerLayer({ root: h.root, raf: h.raf, cancel: () => {}, create: () => ({}) as HTMLElement })
   p.start()
   p.start()
   assert.deepEqual(h.listeners, ["+pointermove"])
@@ -47,7 +47,7 @@ test("start twice does not double-attach", () => {
 
 test("stop removes the listener and leaves the element", () => {
   const h = harness()
-  const p = createPointerLayer({ root: h.root, raf: h.raf, cancel: () => {} })
+  const p = createPointerLayer({ root: h.root, raf: h.raf, cancel: () => {}, create: () => ({}) as HTMLElement })
   p.start()
   p.stop()
   assert.deepEqual(h.listeners, ["+pointermove", "-pointermove"])
@@ -56,7 +56,7 @@ test("stop removes the listener and leaves the element", () => {
 
 test("dispose removes the element too", () => {
   const h = harness()
-  const p = createPointerLayer({ root: h.root, raf: h.raf, cancel: () => {} })
+  const p = createPointerLayer({ root: h.root, raf: h.raf, cancel: () => {}, create: () => ({}) as HTMLElement })
   p.start()
   p.dispose()
   assert.equal(h.removed.length, 1)
@@ -64,9 +64,34 @@ test("dispose removes the element too", () => {
 
 test("nothing runs before start", () => {
   const h = harness()
-  createPointerLayer({ root: h.root, raf: h.raf, cancel: () => {} })
+  createPointerLayer({ root: h.root, raf: h.raf, cancel: () => {}, create: () => ({}) as HTMLElement })
   assert.deepEqual(h.listeners, [])
   assert.equal(h.appended.length, 0)
+})
+
+test("stop then start reuses the element instead of stacking a second one", () => {
+  const h = harness()
+  const p = createPointerLayer({ root: h.root, raf: h.raf, cancel: () => {}, create: () => ({}) as HTMLElement })
+  p.start()
+  p.stop()
+  p.start()
+  assert.equal(h.appended.length, 1, "a toggle must not leak a node")
+})
+
+test("start creates the element through the supplied factory", () => {
+  const h = harness()
+  let created = 0
+  const p = createPointerLayer({
+    root: h.root,
+    raf: h.raf,
+    cancel: () => {},
+    create: () => {
+      created++
+      return {} as HTMLElement
+    },
+  })
+  p.start()
+  assert.equal(created, 1)
 })
 
 test("a frame writes the last pointer position", () => {
@@ -80,7 +105,7 @@ test("a frame writes the last pointer position", () => {
     removeEventListener: () => {},
   } as unknown as HTMLElement
 
-  const p = createPointerLayer({ root, raf: h.raf, cancel: () => {} })
+  const p = createPointerLayer({ root, raf: h.raf, cancel: () => {}, create: () => ({}) as HTMLElement })
   p.start()
 
   handler!({ clientX: 120, clientY: 340 })
@@ -102,7 +127,7 @@ test("many moves in one burst schedule one frame", () => {
     removeEventListener: () => {},
   } as unknown as HTMLElement
 
-  const p = createPointerLayer({ root, raf: h.raf, cancel: () => {} })
+  const p = createPointerLayer({ root, raf: h.raf, cancel: () => {}, create: () => ({}) as HTMLElement })
   p.start()
   handler!({ clientX: 1, clientY: 1 })
   handler!({ clientX: 2, clientY: 2 })

@@ -12,17 +12,11 @@ test("trims surrounding whitespace", () => {
 })
 
 test("rejects anything that could leave the declaration", () => {
-  for (const bad of [
-    "x; } body { display: none }",
-    "url(evil)",
-    "",
-    "   ",
-    "Fira Code<script>",
-    "a\\b",
-    "x\n{}",
-    "@import 'x'",
-    "a>b",
-  ]) {
+  for (const bad of ["x; } body { display: none }", "url(evil)", "", "   ", "Fira Code<script>", "a\\b", "x\n{}", "@import 'x'", "a>b"]) {
     assert.equal(cssFontStack(bad), null, JSON.stringify(bad))
   }
+})
+
+test("allows a colon, which cannot terminate a declaration on its own", () => {
+  assert.equal(cssFontStack("Vendor:Display, sans-serif"), "Vendor:Display, sans-serif")
 })

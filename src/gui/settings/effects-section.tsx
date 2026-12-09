@@ -1,3 +1,4 @@
+import { createSignal, onCleanup, onMount } from "solid-js"
 import { usePlugin } from "@opencode/plugin/gui"
 import type { definition } from "../definition.ts"
 import type { BackgroundMode, Preset } from "../preset.ts"
@@ -10,17 +11,52 @@ const BACKGROUNDS: readonly { value: BackgroundMode; label: string }[] = [
   { value: "drift", label: "Drift" },
 ]
 
+/**
+ * The CSS gates motion on `:root[data-motion]` by itself, so this is display-only: it
+ * tells the user why their effects are standing still and disables the controls that
+ * would appear to do something when they cannot.
+ */
+function useReducedMotion(): () => boolean {
+  const [reduced, setReduced] = createSignal(false)
+
+  onMount(() => {
+    const read = () => setReduced(readMotion(document, (q) => window.matchMedia(q)))
+    read()
+
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)")
+    media.addEventListener("change", read)
+
+    let observer: MutationObserver | undefined
+    if (typeof MutationObserver !== "undefined") {
+      observer = new MutationObserver(read)
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] })
+    }
+
+    onCleanup(() => {
+      media.removeEventListener("change", read)
+      observer?.disconnect()
+    })
+  })
+
+  return reduced
+}
+
 export function EffectsSection(props: { preset: Preset; onChange: (patch: Partial<Preset>) => void }) {
   const ctx = usePlugin<typeof definition>()
+  const reduced = useReducedMotion()
 
   const set = (e: Partial<Preset["effects"]>) => {
     props.onChange({ effects: { ...props.preset.effects, ...e } })
   }
 
-  const reduced = () => readMotion(document, (q) => window.matchMedia(q))
-
   return (
     <ctx.ui.SettingsSection title={ctx.t("section.effects")}>
+      <ctx.ui.SettingsRow id="effects-motion" title={ctx.t("effects.motionTitle")} description={ctx.t("effects.motionBody")}>
+        <span style={{ "font-size": "12px", opacity: 0.7 }}>
+          {reduced() ? ctx.t("effects.reducedActive") : ctx.t("effects.motionAllowed")}
+        </span>
+      </ctx.ui.SettingsRow>
+
       <ctx.ui.SettingsRow id="effects-enabled" title={ctx.t("effects.enabled")} description={ctx.t("effects.enabledNote")}>
         <ctx.ui.Switch
           label={ctx.t("effects.enabled")}
@@ -69,27 +105,13 @@ export function EffectsSection(props: { preset: Preset; onChange: (patch: Partia
       <ctx.ui.SettingsRow id="effects-intensity" title={ctx.t("effects.intensity")} description={ctx.t("effects.intensityNote")}>
         <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
           <span>{props.preset.effects.intensity}%</span>
-          <ctx.ui.Button
-            size="small"
-            disabled={reduced()}
-            onClick={() => set({ intensity: Math.max(0, props.preset.effects.intensity - 10) })}
-          >
+          <ctx.ui.Button size="small" onClick={() => set({ intensity: Math.max(0, props.preset.effects.intensity - 10) })}>
             -
           </ctx.ui.Button>
-          <ctx.ui.Button
-            size="small"
-            disabled={reduced()}
-            onClick={() => set({ intensity: Math.min(100, props.preset.effects.intensity + 10) })}
-          >
+          <ctx.ui.Button size="small" onClick={() => set({ intensity: Math.min(100, props.preset.effects.intensity + 10) })}>
             +
           </ctx.ui.Button>
         </div>
-      </ctx.ui.SettingsRow>
-
-      <ctx.ui.SettingsRow id="effects-motion" title={ctx.t("effects.motionTitle")} description={ctx.t("effects.motionBody")}>
-        <span style={{ "font-size": "12px", opacity: 0.7 }}>
-          {reduced() ? ctx.t("effects.reducedActive") : ctx.t("effects.motionAllowed")}
-        </span>
       </ctx.ui.SettingsRow>
     </ctx.ui.SettingsSection>
   )

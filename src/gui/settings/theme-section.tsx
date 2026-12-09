@@ -45,20 +45,22 @@ export function ThemeSection() {
             <span style={{ display: "inline-flex", gap: "4px", "align-items": "center" }}>
               <span
                 style={{
-                  width: "14px",
-                  height: "14px",
+                  width: "16px",
+                  height: "16px",
                   "border-radius": "3px",
-                  background: theme.light.palette?.neutral ?? "#888",
+                  background: theme.light.palette?.neutral ?? "#f7f7f7",
                   border: "1px solid rgba(128,128,128,0.4)",
+                  "box-shadow": `inset 0 0 0 3px ${theme.light.palette?.primary ?? "transparent"}`,
                 }}
               />
               <span
                 style={{
-                  width: "14px",
-                  height: "14px",
+                  width: "16px",
+                  height: "16px",
                   "border-radius": "3px",
-                  background: theme.dark.palette?.neutral ?? "#333",
+                  background: theme.dark.palette?.neutral ?? "#1f1f1f",
                   border: "1px solid rgba(128,128,128,0.4)",
+                  "box-shadow": `inset 0 0 0 3px ${theme.dark.palette?.primary ?? "transparent"}`,
                 }}
               />
               {selected() === key ? <ctx.ui.Icon name="check" size="small" /> : null}

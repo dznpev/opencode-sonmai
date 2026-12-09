@@ -3,12 +3,26 @@ import { usePlugin } from "@opencode/plugin/gui"
 import { Sonmai } from "../../rpc.ts"
 import type { definition } from "../definition.ts"
 import { PRESET_MAX_BYTES, parsePresetJson, type Preset } from "../preset.ts"
-import { themeKey, CURATED } from "../theme.ts"
 
 interface PendingImport {
   value: Preset
   warnings: string[]
-  raw: string
+}
+
+/** The app's RPC rejects with a tagged error; pull out the readable part. */
+function describeError(err: unknown): string {
+  if (typeof err === "string") return err
+  if (err && typeof err === "object") {
+    const anyErr = err as { message?: unknown; _tag?: unknown; data?: unknown }
+    if (typeof anyErr.message === "string" && anyErr.message.length > 0) return anyErr.message
+    if (typeof anyErr._tag === "string") return anyErr._tag
+  }
+  try {
+    const s = JSON.stringify(err)
+    return s && s !== "{}" ? s : ""
+  } catch {
+    return ""
+  }
 }
 
 export function PresetSection(props: { preset: Preset; onChange: (patch: Partial<Preset>) => void }) {
@@ -27,7 +41,7 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
       ctx.toast.show({ title: ctx.t("preset.importFailed"), description: result.error, variant: "error" })
       return
     }
-    setPending({ value: result.value, warnings: result.warnings, raw: text })
+    setPending({ value: result.value, warnings: result.warnings })
   }
 
   const pick = async () => {
@@ -38,15 +52,28 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
     const [path] = await ctx.desktop.pick({ extensions: ["json"], title: ctx.t("preset.pickTitle") })
     if (!path) return
 
+    let res: { dataBase64: string; bytes: number }
     try {
-      const res = (await ctx.client.rpc(Sonmai).readFile({ path, maxBytes: PRESET_MAX_BYTES })) as {
+      res = (await ctx.client.rpc(Sonmai).readFile({ path, maxBytes: PRESET_MAX_BYTES })) as {
         dataBase64: string
         bytes: number
       }
-      const text = atob(res.dataBase64)
-      accept(new TextDecoder().decode(Uint8Array.from(text, (ch) => ch.charCodeAt(0))))
     } catch (err) {
-      ctx.toast.show({ title: ctx.t("preset.importFailed"), description: String(err), variant: "error" })
+      const detail = describeError(err)
+      ctx.toast.show({
+        title: ctx.t("preset.importFailed"),
+        description: detail || ctx.t("preset.importFailedDetail"),
+        variant: "error",
+      })
+      return
+    }
+
+    try {
+      const binary = atob(res.dataBase64)
+      const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0))
+      accept(new TextDecoder().decode(bytes))
+    } catch {
+      ctx.toast.show({ title: ctx.t("preset.importFailed"), description: ctx.t("preset.importFailedDetail"), variant: "error" })
     }
   }
 
@@ -65,6 +92,7 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
       return null
     }
   }
+
   return (
     <ctx.ui.SettingsSection title={ctx.t("section.preset")}>
       <ctx.ui.SettingsRow id="preset-export" title={ctx.t("preset.exportTitle")} description={ctx.t("preset.exportBody")}>
@@ -123,10 +151,6 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
           </ctx.ui.SettingsRow>
         )}
       </Show>
-
-      <ctx.ui.SettingsRow id="preset-themes" title={ctx.t("preset.curatedTitle")} description={ctx.t("preset.curatedBody")}>
-        <span style={{ "font-size": "12px", opacity: 0.7 }}>{CURATED.map((t) => themeKey(t.id)).join(" · ")}</span>
-      </ctx.ui.SettingsRow>
     </ctx.ui.SettingsSection>
   )
 }
