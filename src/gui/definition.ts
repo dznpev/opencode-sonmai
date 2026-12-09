@@ -1,0 +1,54 @@
+import { Schema } from "effect"
+import { Plugin, Store } from "@opencode/plugin/gui"
+import { DEFAULT_PRESET, type Preset } from "./preset.ts"
+import { en } from "./i18n/en.ts"
+
+const Recommends = Schema.Struct({
+  theme: Schema.optional(Schema.String),
+  uiFont: Schema.optional(Schema.String),
+  codeFont: Schema.optional(Schema.String),
+})
+
+const Typography = Schema.Struct({
+  uiFont: Schema.NullOr(Schema.String),
+  codeFont: Schema.NullOr(Schema.String),
+  weight: Schema.NullOr(Schema.Number),
+  lineHeight: Schema.NullOr(Schema.Number),
+  letterSpacing: Schema.NullOr(Schema.Number),
+  scale: Schema.Number,
+})
+
+const Effects = Schema.Struct({
+  enabled: Schema.Boolean,
+  background: Schema.Literals(["off", "aurora", "grain", "drift"]),
+  intensity: Schema.Number,
+  hover: Schema.Boolean,
+  entrance: Schema.Boolean,
+  panel: Schema.Boolean,
+})
+
+const Cursor = Schema.Struct({
+  light: Schema.Boolean,
+  lightSize: Schema.Number,
+  shape: Schema.Literals(["dot", "ring", "cross"]),
+  image: Schema.NullOr(Schema.String),
+  trail: Schema.Boolean,
+  trailCount: Schema.Number,
+})
+
+export const PresetSchema = Schema.Struct({
+  version: Schema.Number,
+  name: Schema.String,
+  author: Schema.String,
+  recommends: Recommends,
+  typography: Typography,
+  effects: Effects,
+  cursor: Cursor,
+})
+
+export const definition = Plugin.define({
+  stores: {
+    preset: Store.global(PresetSchema, DEFAULT_PRESET as Preset),
+  },
+  i18n: { en },
+})

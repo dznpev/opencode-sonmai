@@ -1,8 +1,30 @@
-import { Plugin, Slot } from "@opencode/plugin/gui"
+import { Plugin, SettingsPage, Style } from "@opencode/plugin/gui"
+import { definition } from "./gui/definition.ts"
+import { composeCss } from "./gui/compose.ts"
+import { Page } from "./gui/settings/page.tsx"
 
 export default Plugin.define({
-  i18n: { en: { loaded: "Sơn Mài loaded" } },
+  ...definition,
   setup(ctx) {
-    ctx.add(Slot, { at: "window.bottom", render: () => <span>{ctx.t("loaded")}</span> })
+    ctx.add(Style, () => composeCss(ctx.stores.preset.value, { reduced: false }))
+
+    ctx.add(SettingsPage, {
+      id: "sonmai",
+      icon: "appearance",
+      get title() {
+        return ctx.t("title")
+      },
+      get entries() {
+        return []
+      },
+      render: () => <Page />,
+    })
+
+    const root = document.documentElement
+    root.setAttribute("data-sonmai", "")
+
+    return () => {
+      root.removeAttribute("data-sonmai")
+    }
   },
 })

@@ -1,0 +1,22 @@
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { DEFAULT_PRESET } from "./preset.ts"
+import { applyPreset, composeCss } from "./compose.ts"
+
+test("an all-defaults preset emits nothing", () => {
+  assert.equal(composeCss(DEFAULT_PRESET, { reduced: false }), "")
+})
+
+test("applyPreset merges one level deep and leaves the rest alone", () => {
+  const next = applyPreset(DEFAULT_PRESET, {
+    typography: { ...DEFAULT_PRESET.typography, scale: 1.2 },
+  })
+  assert.equal(next.typography.scale, 1.2)
+  assert.equal(next.effects, DEFAULT_PRESET.effects)
+})
+
+test("applyPreset returns a new object and mutates nothing", () => {
+  const snapshot = JSON.stringify(DEFAULT_PRESET)
+  applyPreset(DEFAULT_PRESET, { effects: { ...DEFAULT_PRESET.effects, intensity: 10 } })
+  assert.equal(JSON.stringify(DEFAULT_PRESET), snapshot)
+})
