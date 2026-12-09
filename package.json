@@ -1,9 +1,9 @@
 {
   "name": "opencode-sonmai",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "type": "module",
   "license": "MIT",
-  "files": ["src", "dist"],
+  "files": ["src", "dist", "!src/**/*.test.ts"],
   "exports": {
     ".": "./src/index.ts",
     "./gui-experimental": "./dist/gui-experimental.cjs",
