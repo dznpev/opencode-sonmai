@@ -65,7 +65,6 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
       return null
     }
   }
-
   return (
     <ctx.ui.SettingsSection title={ctx.t("section.preset")}>
       <ctx.ui.SettingsRow id="preset-export" title={ctx.t("preset.exportTitle")} description={ctx.t("preset.exportBody")}>

@@ -7,6 +7,7 @@ import { TypographySection } from "./typography-section.tsx"
 import { EffectsSection } from "./effects-section.tsx"
 import { CursorSection } from "./cursor-section.tsx"
 import { PresetSection } from "./preset-section.tsx"
+import { writePreset } from "../compose.ts"
 
 export function Page() {
   const ctx = usePlugin<typeof definition>()
@@ -14,7 +15,7 @@ export function Page() {
 
   const onChange = (patch: Partial<Preset>) => {
     ctx.stores.preset.update((draft) => {
-      Object.assign(draft, applyPreset(draft as Preset, patch))
+      writePreset(draft as Preset, patch)
     })
   }
 

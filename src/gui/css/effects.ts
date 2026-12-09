@@ -57,14 +57,14 @@ export function effectsCss(p: Preset, reduced: boolean): string {
   to   { opacity: 1; transform: none; }
 }`)
     blocks.push(`:root:root[data-sonmai] [data-component=user-message],
-:root:root[data-sonmai] [data-slot=assistant-message] {
+:root:root[data-sonmai] [data-slot=session-turn-message-container] {
   animation: sonmai-enter calc(260ms * var(--sonmai-intensity, 1)) cubic-bezier(.22,1,.36,1) both;
 }`)
   }
 
   if (e.hover) {
     blocks.push(`:root:root[data-sonmai] [data-component=user-message]:hover,
-:root:root[data-sonmai] [data-slot=basic-tool-tool-subtitle]:hover {
+:root:root[data-sonmai] [data-slot=session-turn-message-container]:hover {
   transition: box-shadow calc(180ms * var(--sonmai-intensity, 1)) ease;
   box-shadow: 0 0 calc(18px * var(--sonmai-intensity, 1)) rgba(255,255,255,0.06);
 }`)
