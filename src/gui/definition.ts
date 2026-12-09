@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import { Plugin, Store } from "@opencode/plugin/gui"
 import { DEFAULT_PRESET, type Preset } from "./preset.ts"
 import { en } from "./i18n/en.ts"
+import { vi } from "./i18n/vi.ts"
 
 const Recommends = Schema.Struct({
   theme: Schema.optional(Schema.String),
@@ -50,5 +51,5 @@ export const definition = Plugin.define({
   stores: {
     preset: Store.global(PresetSchema, DEFAULT_PRESET as Preset),
   },
-  i18n: { en },
+  i18n: { en, vi },
 })

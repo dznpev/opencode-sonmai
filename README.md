@@ -2,25 +2,33 @@
 
 A customization suite for **OpenCode Desktop** — colour, motion, typography, and cursor feel, in one place.
 
-> Status: design written, awaiting approval. Not yet built.
+> Status: v1 built and tested locally. Not yet published.
 
-## The idea
+## Install
 
-OpenCode Desktop ships a theme picker and not much else to make the app feel like *yours*.
-Sơn Mài adds one settings page that feeds a single, portable preset:
+Add the package to the global `opencode.json`:
 
-| Panel | What it controls |
+```jsonc
+{
+  "plugins": ["opencode-sonmai"],
+}
+```
+
+Then open **Settings › Sơn Mài**.
+
+## What it does
+
+One settings page with five sections, all feeding a single portable preset:
+
+| Section | What it controls |
 | --- | --- |
 | Theme | Five curated colour themes, registered in the app's own picker |
+| Typography | A font catalog with real previews, a Vietnamese-coverage filter, and an opt-in override for UI and code fonts, plus weight, line height, letter spacing, size scale |
 | Effects | Background motion, message entrance, hover, panel transitions, one intensity dial |
-| Typography | A font catalog with real previews, copy, and an opt-in override for UI and code fonts, plus weight, line height, letter spacing, size scale |
 | Cursor | Pointer light, generated or uploaded cursor, pointer trail |
-
-A preset is plain JSON, so a look is shared as a file and imported back.
+| Preset | Export the look to JSON, import one back |
 
 ## The gap it fills
-
-Two things in the app are harder than they should be, and both are addressed here:
 
 - **Fonts are a guessing game.** Settings › General gives you three empty text boxes with no
   list and no hints. Type a name that isn't installed and it silently falls back — and
@@ -31,22 +39,17 @@ Two things in the app are harder than they should be, and both are addressed her
   adding one means editing JSON. Sơn Mài registers five finished themes into the app's own
   picker.
 
-## Three things it deliberately does not do
+## Two things you do by hand
 
-The app owns the settings below, and fighting them blindly produces controls that look live
-but do nothing. Sơn Mài either defers or takes over only when asked:
+The app owns these, and no plugin can change that:
 
-- **Choosing the theme.** There is no API for it. Sơn Mài registers its themes and points you
-  at Settings › Appearance; the choice then persists.
-- **Font family and text size.** Settings › General already has UI Font, Code Font, and
-  Terminal Font. Sơn Mài helps you pick one, and can take over the UI and code fonts with an
-  explicit switch that is labelled as taking over. The terminal font stays the app's, because
-  the terminal reads its setting in JS and CSS cannot reach it.
-- **Reduced motion.** The app has System / On / Off and resolves it onto `[data-motion]`.
-  Sơn Mài reads that attribute instead of duplicating the switch.
+- **Choosing a theme.** Sơn Mài registers its themes and points you at Settings ›
+  Appearance. The choice is remembered.
+- **The terminal font.** UI and code fonts can be taken over by Sơn Mài with a switch. The
+  terminal font cannot, because the terminal reads its setting in code rather than CSS — so
+  the terminal row offers copy, not apply.
 
-Nothing Sơn Mài sets is a stored app setting — the app's settings are closed to plugins — so
-the page states which values it is overriding and which it is only advising on.
+Motion follows the app's own **Reduce motion** setting rather than duplicating it.
 
 ## Naming
 
@@ -58,10 +61,20 @@ the page states which values it is overriding and which it is only advising on.
 | Theme keys | `sonmai:<theme-id>` |
 | Stored keys | `plugin.sonmai.*` |
 
-`sonmai` and `opencode-sonmai` are both free on npm.
+The id must stay `sonmai` once published: it is baked into theme keys, so changing it would
+orphan every preset already shared.
 
-The id must stay `sonmai` once published: it is baked into theme keys, so dropping the
-server part (which supplies the id) would orphan every preset already shared.
+## Development
+
+```bash
+npm install
+npm run build      # vite build + bundle verification
+npm test           # node --test over the pure modules
+npm run typecheck
+npm run dev        # vite build --watch
+```
+
+Before a release, run `docs/manual-checklist.md`.
 
 ## Non-goals
 
@@ -71,4 +84,5 @@ server part (which supplies the id) would orphan every preset already shared.
 
 ## Design
 
-`docs/superpowers/specs/2026-12-10-sonmai-design.md`
+- Spec: `docs/superpowers/specs/2026-12-10-sonmai-design.md`
+- Plan: `docs/superpowers/plans/2026-12-10-sonmai-implementation.md`
