@@ -43,3 +43,14 @@ test("order is typography, then effects", () => {
   const css = composeCss(p, { reduced: false })
   assert.ok(css.indexOf("--font-weight-regular") < css.indexOf("@keyframes"))
 })
+
+test("order is typography, then effects, then cursor", () => {
+  const p = applyPreset(DEFAULT_PRESET, {
+    typography: { ...DEFAULT_PRESET.typography, weight: 530 },
+    effects: { ...DEFAULT_PRESET.effects, enabled: true, background: "aurora" },
+    cursor: { ...DEFAULT_PRESET.cursor, light: true },
+  })
+  const css = composeCss(p, { reduced: false })
+  assert.ok(css.indexOf("--font-weight-regular") < css.indexOf("@keyframes"))
+  assert.ok(css.indexOf("@keyframes") < css.indexOf("--sonmai-pointer-x"))
+})
