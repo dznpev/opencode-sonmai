@@ -1,0 +1,35 @@
+{
+  "$schema": "https://opencode.ai/desktop-theme.json",
+  "name": "Sơn Mài · Lacquer",
+  "id": "lacquer",
+  "light": {
+    "palette": {
+      "neutral": "#f7f3ec",
+      "ink": "#2b2018",
+      "primary": "#b8860b",
+      "success": "#4f7a28",
+      "warning": "#a8621a",
+      "error": "#a8322a",
+      "info": "#3a6ea5",
+      "interactive": "#8a5a00",
+      "accent": "#c9a227",
+      "diffAdd": "#3f7d20",
+      "diffDelete": "#a8322a"
+    }
+  },
+  "dark": {
+    "palette": {
+      "neutral": "#1a1512",
+      "ink": "#efe3cf",
+      "primary": "#e0b552",
+      "success": "#8fbf5a",
+      "warning": "#e8a04a",
+      "error": "#e2685c",
+      "info": "#7fb2e8",
+      "interactive": "#e8c46a",
+      "accent": "#f0cf7a",
+      "diffAdd": "#8fbf5a",
+      "diffDelete": "#e2685c"
+    }
+  }
+}

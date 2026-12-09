@@ -1,0 +1,35 @@
+{
+  "$schema": "https://opencode.ai/desktop-theme.json",
+  "name": "Sơn Mài · Jade",
+  "id": "jade",
+  "light": {
+    "palette": {
+      "neutral": "#f2f7f1",
+      "ink": "#1c2b20",
+      "primary": "#2c6e49",
+      "success": "#2c6e49",
+      "warning": "#8a6a1e",
+      "error": "#9c3d3d",
+      "info": "#2f6f7a",
+      "interactive": "#1f5c3c",
+      "accent": "#4a8f6a",
+      "diffAdd": "#2c6e49",
+      "diffDelete": "#9c3d3d"
+    }
+  },
+  "dark": {
+    "palette": {
+      "neutral": "#0f1a14",
+      "ink": "#dcefe2",
+      "primary": "#7fd0a0",
+      "success": "#7fd0a0",
+      "warning": "#d9c06a",
+      "error": "#e08a8a",
+      "info": "#7fc6d0",
+      "interactive": "#9ee0b8",
+      "accent": "#a8e8c0",
+      "diffAdd": "#7fd0a0",
+      "diffDelete": "#e08a8a"
+    }
+  }
+}

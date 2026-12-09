@@ -1,0 +1,35 @@
+{
+  "$schema": "https://opencode.ai/desktop-theme.json",
+  "name": "Sơn Mài · Mist",
+  "id": "mist",
+  "light": {
+    "palette": {
+      "neutral": "#f4f6fa",
+      "ink": "#1e2430",
+      "primary": "#4a5f8f",
+      "success": "#3a7a5f",
+      "warning": "#8f6a24",
+      "error": "#9c4048",
+      "info": "#3a6f9c",
+      "interactive": "#3a4f7a",
+      "accent": "#6a7fa8",
+      "diffAdd": "#3a7a5f",
+      "diffDelete": "#9c4048"
+    }
+  },
+  "dark": {
+    "palette": {
+      "neutral": "#131722",
+      "ink": "#dfe6f2",
+      "primary": "#9fb0d9",
+      "success": "#8fc0a8",
+      "warning": "#d9b87a",
+      "error": "#d99aa0",
+      "info": "#9fc0e0",
+      "interactive": "#b8c8e8",
+      "accent": "#c8d4ee",
+      "diffAdd": "#8fc0a8",
+      "diffDelete": "#d99aa0"
+    }
+  }
+}

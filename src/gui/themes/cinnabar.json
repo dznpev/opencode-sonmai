@@ -1,0 +1,35 @@
+{
+  "$schema": "https://opencode.ai/desktop-theme.json",
+  "name": "Sơn Mài · Cinnabar",
+  "id": "cinnabar",
+  "light": {
+    "palette": {
+      "neutral": "#fdf5f2",
+      "ink": "#331a14",
+      "primary": "#a63a24",
+      "success": "#4a7a2e",
+      "warning": "#a06a18",
+      "error": "#a63a24",
+      "info": "#3a6488",
+      "interactive": "#8f2f1c",
+      "accent": "#c25a3a",
+      "diffAdd": "#4a7a2e",
+      "diffDelete": "#a63a24"
+    }
+  },
+  "dark": {
+    "palette": {
+      "neutral": "#180f0d",
+      "ink": "#f5ded7",
+      "primary": "#f08a6a",
+      "success": "#8fc07a",
+      "warning": "#e0b05a",
+      "error": "#f08a6a",
+      "info": "#8fb0d9",
+      "interactive": "#f5a184",
+      "accent": "#ffb8a0",
+      "diffAdd": "#8fc07a",
+      "diffDelete": "#f08a6a"
+    }
+  }
+}

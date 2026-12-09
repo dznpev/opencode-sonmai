@@ -1,0 +1,35 @@
+{
+  "$schema": "https://opencode.ai/desktop-theme.json",
+  "name": "Sơn Mài · Ink",
+  "id": "ink",
+  "light": {
+    "palette": {
+      "neutral": "#f5f5f5",
+      "ink": "#1a1a1a",
+      "primary": "#2f4f6f",
+      "success": "#2e7d4f",
+      "warning": "#96631a",
+      "error": "#a33a3a",
+      "info": "#2f5f8f",
+      "interactive": "#20405f",
+      "accent": "#4a6f8f",
+      "diffAdd": "#2e7d4f",
+      "diffDelete": "#a33a3a"
+    }
+  },
+  "dark": {
+    "palette": {
+      "neutral": "#101010",
+      "ink": "#e6e6e6",
+      "primary": "#8fb3d9",
+      "success": "#6fbf8f",
+      "warning": "#d9a75a",
+      "error": "#e07a7a",
+      "info": "#8fb3d9",
+      "interactive": "#a8c8e8",
+      "accent": "#c0d4e8",
+      "diffAdd": "#6fbf8f",
+      "diffDelete": "#e07a7a"
+    }
+  }
+}
