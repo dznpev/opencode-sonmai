@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { CURATED, contrastRatio, themeKey } from "./theme.ts"
+import { CURATED, contrastRatio, readSelectedTheme, themeKey } from "./theme.ts"
 
 test("every theme is valid in the app's format", () => {
   for (const t of CURATED) {
@@ -38,4 +38,56 @@ test("contrastRatio is correct on known values", () => {
 test("ids are unique and keys are namespaced", () => {
   assert.equal(new Set(CURATED.map((t) => t.id)).size, 5)
   assert.equal(themeKey("ink"), "sonmai:ink")
+})
+
+function fakeDoc(attrs: Record<string, string> = {}, throwOnRead = false) {
+  return {
+    documentElement: {
+      getAttribute(name: string) {
+        if (throwOnRead) throw new Error("boom")
+        return attrs[name] ?? null
+      },
+    },
+  } as unknown as Document
+}
+
+function fakeStorage(values: Record<string, string>, throwOnRead = false) {
+  const writes: string[] = []
+  return {
+    writes,
+    storage: {
+      getItem(key: string) {
+        if (throwOnRead) throw new Error("boom")
+        return values[key] ?? null
+      },
+      setItem(key: string) {
+        writes.push(key)
+      },
+    } as unknown as Storage,
+  }
+}
+
+test("the app's own key wins when readable", () => {
+  const s = fakeStorage({ "opencode-theme-id": "sonmai:ink" })
+  assert.equal(readSelectedTheme(fakeDoc(), s.storage), "sonmai:ink")
+  assert.deepEqual(s.writes, [])
+})
+
+test("a theme that is not ours reads as null", () => {
+  const s = fakeStorage({ "opencode-theme-id": "tokyonight" })
+  assert.equal(readSelectedTheme(fakeDoc(), s.storage), null)
+})
+
+test("storage that throws falls through to the DOM", () => {
+  const s = fakeStorage({}, true)
+  assert.equal(readSelectedTheme(fakeDoc({ "data-theme": "sonmai:jade" }), s.storage), "sonmai:jade")
+})
+
+test("nothing readable at all is null, never a throw", () => {
+  assert.equal(readSelectedTheme(fakeDoc(), null), null)
+})
+
+test("a DOM read failure still returns null", () => {
+  const s = fakeStorage({})
+  assert.equal(readSelectedTheme(fakeDoc({}, true), s.storage), null)
 })

@@ -13,6 +13,29 @@ export function themeKey(id: string): string {
   return `sonmai:${id}`
 }
 
+const THEME_PREFIX = "sonmai:"
+
+export function readSelectedTheme(
+  doc: Pick<Document, "documentElement">,
+  storage: Pick<Storage, "getItem"> | null,
+): string | null {
+  let raw: string | null = null
+  try {
+    raw = storage?.getItem("opencode-theme-id") ?? null
+  } catch {
+    raw = null
+  }
+  if (raw === null) {
+    try {
+      raw = doc.documentElement.getAttribute("data-theme")
+    } catch {
+      raw = null
+    }
+  }
+  if (typeof raw !== "string") return null
+  return raw.startsWith(THEME_PREFIX) ? raw : null
+}
+
 function channel(v: number): number {
   const s = v / 255
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
