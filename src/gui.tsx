@@ -1,11 +1,14 @@
-import { Plugin, SettingsPage, Style } from "@opencode/plugin/gui"
+import { Plugin, SettingsPage, Style, Theme } from "@opencode/plugin/gui"
 import { definition } from "./gui/definition.ts"
 import { composeCss } from "./gui/compose.ts"
+import { CURATED } from "./gui/theme.ts"
 import { Page } from "./gui/settings/page.tsx"
 
 export default Plugin.define({
   ...definition,
   setup(ctx) {
+    for (const theme of CURATED) ctx.add(Theme, theme)
+
     ctx.add(Style, () => composeCss(ctx.stores.preset.value, { reduced: false }))
 
     ctx.add(SettingsPage, {
@@ -15,7 +18,7 @@ export default Plugin.define({
         return ctx.t("title")
       },
       get entries() {
-        return []
+        return [{ id: "theme", title: ctx.t("section.theme") }]
       },
       render: () => <Page />,
     })

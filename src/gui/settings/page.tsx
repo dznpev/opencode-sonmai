@@ -2,6 +2,7 @@ import { usePlugin } from "@opencode/plugin/gui"
 import type { Preset } from "../preset.ts"
 import type { definition } from "../definition.ts"
 import { applyPreset } from "../compose.ts"
+import { ThemeSection } from "./theme-section.tsx"
 
 export function Page() {
   const ctx = usePlugin<typeof definition>()
@@ -18,7 +19,7 @@ export function Page() {
 
   return (
     <ctx.ui.SettingsLayout title={ctx.t("title")}>
-      <ctx.ui.SettingsSection title={ctx.t("title")}>{null}</ctx.ui.SettingsSection>
+      <ThemeSection />
     </ctx.ui.SettingsLayout>
   )
 }
