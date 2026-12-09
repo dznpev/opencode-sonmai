@@ -1,4 +1,28 @@
+# Dependencies
 node_modules/
+
+# Build output. The bundle is rebuilt by `prepack`, so it never needs committing.
 dist/
+
+# Test and type-check artifacts
+coverage/
+*.tsbuildinfo
+
+# Pack artifacts. `npm pack` drops these next to the sources.
+*.tgz
+
+# Agent scratch state (ledger, briefs, review packages)
 .superpowers/
+
+# Local probe scripts
 .tmp-*
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
