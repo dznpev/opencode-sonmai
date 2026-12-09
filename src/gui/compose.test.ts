@@ -20,3 +20,17 @@ test("applyPreset returns a new object and mutates nothing", () => {
   applyPreset(DEFAULT_PRESET, { effects: { ...DEFAULT_PRESET.effects, intensity: 10 } })
   assert.equal(JSON.stringify(DEFAULT_PRESET), snapshot)
 })
+
+test("a hostile font cannot escape into another rule", () => {
+  const hostile = applyPreset(DEFAULT_PRESET, {
+    typography: { ...DEFAULT_PRESET.typography, uiFont: "x; } body { display:none }" },
+  })
+  assert.equal(composeCss(hostile, { reduced: false }), composeCss(DEFAULT_PRESET, { reduced: false }))
+})
+
+test("a valid font override reaches the stylesheet", () => {
+  const p = applyPreset(DEFAULT_PRESET, {
+    typography: { ...DEFAULT_PRESET.typography, uiFont: '"Be Vietnam Pro", sans-serif' },
+  })
+  assert.match(composeCss(p, { reduced: false }), /--font-family-sans: "Be Vietnam Pro", sans-serif !important/)
+})

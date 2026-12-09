@@ -1,4 +1,5 @@
 import type { Preset } from "./preset.ts"
+import { typographyCss } from "./css/typography.ts"
 
 export interface ComposeDeps {
   reduced: boolean
@@ -9,6 +10,6 @@ export function applyPreset(prev: Preset, patch: Partial<Preset>): Preset {
 }
 
 export function composeCss(preset: Preset, _deps: ComposeDeps): string {
-  void preset
-  return ""
+  const parts = [typographyCss(preset)]
+  return parts.filter((p) => p.length > 0).join("\n")
 }
