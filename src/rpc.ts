@@ -1,7 +1,7 @@
 import { Rpc } from "@opencode/plugin/rpc"
 
 export const Sonmai = Rpc.define({
-  id: "sonmai",
+  id: "opencode-sonmai",
   methods: {
     readFile: {
       input: {

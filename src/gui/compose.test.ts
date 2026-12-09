@@ -33,7 +33,7 @@ test("writePreset replaces only the patched section's changed keys", () => {
 
 test("an import replaces recommends rather than merging stale advice", () => {
   const d = draft()
-  d.recommends = { theme: "sonmai:ink", uiFont: "Inter" }
+  d.recommends = { theme: "opencode-sonmai:ink", uiFont: "Inter" }
   writePreset(d, { ...DEFAULT_PRESET, recommends: {} })
   assert.deepEqual(d.recommends, {}, "an imported preset with no advice must clear the old advice")
 })

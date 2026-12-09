@@ -112,13 +112,13 @@ code, plus the published `@opencode/plugin@2.5.0` type surface.
 | --- | --- |
 | Repo / directory | `sonmai` |
 | npm package | `opencode-sonmai` (free on npm) |
-| Plugin id | `sonmai` (from the server part's `Plugin.define`) |
-| Theme keys | `sonmai:<theme-id>` |
-| Stored keys | `plugin.sonmai.*` |
+| Plugin id | `opencode-sonmai` (from the server part's `Plugin.define`) |
+| Theme keys | `opencode-sonmai:<theme-id>` |
+| Stored keys | `plugin.opencode-sonmai.*` |
 
 Curated themes are named `Sơn Mài · <name>` so the app's alphabetical picker keeps them
-together. The id must stay `sonmai` once published: it is baked into theme keys, so dropping
-the server part later would orphan every shared preset.
+together. The id must stay `opencode-sonmai` once published: it is baked into theme keys,
+so changing it would orphan every shared preset.
 
 ## Approaches
 
@@ -163,7 +163,7 @@ opencode-sonmai
 
 ## The settings page
 
-A `SettingsPage` with id `sonmai`, four `SettingsSection`s in one page — the point is one
+A `SettingsPage` with id `opencode-sonmai`, four `SettingsSection`s in one page — the point is one
 place, not four pages.
 
 ### Theme
@@ -247,7 +247,7 @@ Portable, versioned, independent of the store's internal layout.
   "name": "Sơn Mài · Mực",
   "author": "",
   "recommends": {
-    "theme": "sonmai:muc",
+    "theme": "opencode-sonmai:muc",
     "uiFont": "Be Vietnam Pro, sans-serif",
     "codeFont": "JetBrains Mono, monospace"
   },

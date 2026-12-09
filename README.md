@@ -57,12 +57,12 @@ Motion follows the app's own **Reduce motion** setting rather than duplicating i
 | --- | --- |
 | Project / repo | `sonmai` |
 | npm package | `opencode-sonmai` |
-| Plugin id | `sonmai` |
-| Theme keys | `sonmai:<theme-id>` |
-| Stored keys | `plugin.sonmai.*` |
+| Plugin id | `opencode-sonmai` |
+| Theme keys | `opencode-sonmai:<theme-id>` |
+| Stored keys | `plugin.opencode-sonmai.*` |
 
-The id must stay `sonmai` once published: it is baked into theme keys, so changing it would
-orphan every preset already shared.
+The id must stay `opencode-sonmai` once published: it is baked into theme keys, so changing it
+would orphan every preset already shared.
 
 ## Development
 

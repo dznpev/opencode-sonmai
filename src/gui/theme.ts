@@ -10,10 +10,10 @@ export type ThemeFile = Theme
 export const CURATED: readonly ThemeFile[] = [lacquer, ink, jade, cinnabar, mist] as ThemeFile[]
 
 export function themeKey(id: string): string {
-  return `sonmai:${id}`
+  return `opencode-sonmai:${id}`
 }
 
-const THEME_PREFIX = "sonmai:"
+const THEME_PREFIX = "opencode-sonmai:"
 
 export function readSelectedTheme(
   doc: Pick<Document, "documentElement">,

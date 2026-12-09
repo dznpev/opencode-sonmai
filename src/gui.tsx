@@ -20,7 +20,7 @@ export default Plugin.define({
     ctx.add(Style, () => composeCss(ctx.stores.preset.value))
 
     ctx.add(SettingsPage, {
-      id: "sonmai",
+      id: "opencode-sonmai",
       icon: "appearance",
       get title() {
         return ctx.t("title")

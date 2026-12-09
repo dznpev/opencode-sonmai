@@ -37,7 +37,7 @@ test("contrastRatio is correct on known values", () => {
 
 test("ids are unique and keys are namespaced", () => {
   assert.equal(new Set(CURATED.map((t) => t.id)).size, 5)
-  assert.equal(themeKey("ink"), "sonmai:ink")
+  assert.equal(themeKey("ink"), "opencode-sonmai:ink")
 })
 
 function fakeDoc(attrs: Record<string, string> = {}, throwOnRead = false) {
@@ -68,8 +68,8 @@ function fakeStorage(values: Record<string, string>, throwOnRead = false) {
 }
 
 test("the app's own key wins when readable", () => {
-  const s = fakeStorage({ "opencode-theme-id": "sonmai:ink" })
-  assert.equal(readSelectedTheme(fakeDoc(), s.storage), "sonmai:ink")
+  const s = fakeStorage({ "opencode-theme-id": "opencode-sonmai:ink" })
+  assert.equal(readSelectedTheme(fakeDoc(), s.storage), "opencode-sonmai:ink")
   assert.deepEqual(s.writes, [])
 })
 
@@ -80,7 +80,7 @@ test("a theme that is not ours reads as null", () => {
 
 test("storage that throws falls through to the DOM", () => {
   const s = fakeStorage({}, true)
-  assert.equal(readSelectedTheme(fakeDoc({ "data-theme": "sonmai:jade" }), s.storage), "sonmai:jade")
+  assert.equal(readSelectedTheme(fakeDoc({ "data-theme": "opencode-sonmai:jade" }), s.storage), "opencode-sonmai:jade")
 })
 
 test("nothing readable at all is null, never a throw", () => {

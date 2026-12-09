@@ -49,7 +49,9 @@ export const PresetSchema = Schema.Struct({
 
 export const definition = Plugin.define({
   stores: {
-    preset: Store.global(PresetSchema, DEFAULT_PRESET as Preset),
+    // `from` migrates a preset saved under the plugin's pre-1.0 id, so an early
+    // tester does not lose their look when the id changes.
+    preset: Store.global(PresetSchema, DEFAULT_PRESET as Preset, "plugin.sonmai.preset"),
   },
   i18n: { en, vi },
 })

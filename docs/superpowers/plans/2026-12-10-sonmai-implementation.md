@@ -1,10 +1,15 @@
 # Sơn Mài Implementation Plan
 
+> **Status: executed.** The plugin id was later changed from `sonmai` to
+> `opencode-sonmai` while the project was still unpublished. The code uses
+> `opencode-sonmai`; the `sonmai` ids in the task text below are the historical
+> values this plan was executed with.
+>
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ship a published OpenCode Desktop GUI plugin that adds one settings page for five curated colour themes, a font catalog with real previews and an opt-in UI/code font override, motion effects, cursor feel, and a portable JSON preset.
 
-**Architecture:** One package with two exports: a thin server part (`src/index.ts`, `id: "sonmai"`) that supplies the plugin id and one RPC (`readFile`) for reading picked files, and a GUI part (`src/gui.tsx`) bundled by Vite into a single CommonJS file. Everything that can be pure (parsing, CSS generation, filtering, geometry) lives in plain modules under `src/gui/` and is unit-tested with `node --test`; the GUI only wires those modules to the SDK.
+**Architecture:** One package with two exports: a thin server part (`src/index.ts`, `id: "opencode-sonmai"`) that supplies the plugin id and one RPC (`readFile`) for reading picked files, and a GUI part (`src/gui.tsx`) bundled by Vite into a single CommonJS file. Everything that can be pure (parsing, CSS generation, filtering, geometry) lives in plain modules under `src/gui/` and is unit-tested with `node --test`; the GUI only wires those modules to the SDK.
 
 **Tech Stack:** TypeScript, Solid 1.x JSX only (the app provides `solid-js`, `effect`, and `@opencode/*` at runtime — never bundle them), Vite + `@opencode/plugin/gui/vite`, `effect` `Schema` for the store, `node --test` for unit tests.
 

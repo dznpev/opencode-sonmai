@@ -4,7 +4,7 @@ import { Sonmai } from "./rpc.ts"
 import { checkReadFile, type ReadFileInput } from "./server/read-file.ts"
 
 export default Plugin.define({
-  id: "sonmai",
+  id: "opencode-sonmai",
   async setup(ctx) {
     await ctx.rpc.register(Sonmai, {
       readFile: async (input, context) => {
