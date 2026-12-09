@@ -5,6 +5,7 @@ import { applyPreset } from "../compose.ts"
 import { ThemeSection } from "./theme-section.tsx"
 import { TypographySection } from "./typography-section.tsx"
 import { EffectsSection } from "./effects-section.tsx"
+import { PresetSection } from "./preset-section.tsx"
 
 export function Page() {
   const ctx = usePlugin<typeof definition>()
@@ -21,6 +22,7 @@ export function Page() {
       <ThemeSection />
       <TypographySection preset={preset()} onChange={onChange} />
       <EffectsSection preset={preset()} onChange={onChange} />
+      <PresetSection preset={preset()} onChange={onChange} />
     </ctx.ui.SettingsLayout>
   )
 }
