@@ -3,6 +3,7 @@ import type { Preset } from "../preset.ts"
 import type { definition } from "../definition.ts"
 import { applyPreset } from "../compose.ts"
 import { ThemeSection } from "./theme-section.tsx"
+import { TypographySection } from "./typography-section.tsx"
 
 export function Page() {
   const ctx = usePlugin<typeof definition>()
@@ -14,12 +15,10 @@ export function Page() {
     })
   }
 
-  void preset
-  void onChange
-
   return (
     <ctx.ui.SettingsLayout title={ctx.t("title")}>
       <ThemeSection />
+      <TypographySection preset={preset()} onChange={onChange} />
     </ctx.ui.SettingsLayout>
   )
 }
