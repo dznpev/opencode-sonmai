@@ -1,6 +1,7 @@
 import { Plugin, SettingsPage, Style, Theme } from "@opencode/plugin/gui"
 import { definition } from "./gui/definition.ts"
 import { composeCss } from "./gui/compose.ts"
+import { readMotion } from "./gui/motion.ts"
 import { CURATED } from "./gui/theme.ts"
 import { Page } from "./gui/settings/page.tsx"
 
@@ -9,7 +10,11 @@ export default Plugin.define({
   setup(ctx) {
     for (const theme of CURATED) ctx.add(Theme, theme)
 
-    ctx.add(Style, () => composeCss(ctx.stores.preset.value, { reduced: false }))
+    ctx.add(Style, () =>
+      composeCss(ctx.stores.preset.value, {
+        reduced: readMotion(document, (q) => window.matchMedia(q)),
+      }),
+    )
 
     ctx.add(SettingsPage, {
       id: "sonmai",

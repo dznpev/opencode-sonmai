@@ -34,3 +34,12 @@ test("a valid font override reaches the stylesheet", () => {
   })
   assert.match(composeCss(p, { reduced: false }), /--font-family-sans: "Be Vietnam Pro", sans-serif !important/)
 })
+
+test("order is typography, then effects", () => {
+  const p = applyPreset(DEFAULT_PRESET, {
+    typography: { ...DEFAULT_PRESET.typography, weight: 530 },
+    effects: { ...DEFAULT_PRESET.effects, enabled: true, background: "aurora" },
+  })
+  const css = composeCss(p, { reduced: false })
+  assert.ok(css.indexOf("--font-weight-regular") < css.indexOf("@keyframes"))
+})
