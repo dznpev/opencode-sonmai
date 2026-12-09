@@ -13,7 +13,8 @@
     "build": "vite build && node scripts/verify-bundle.mjs",
     "dev": "vite build --watch",
     "test": "node --test \"src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
   },
   "dependencies": { "@opencode/plugin": "2.5.0" },
   "peerDependencies": { "effect": "^4.1.0", "solid-js": "^1.9.0" },
