@@ -49,3 +49,20 @@ test("a hostile font value emits no font-family declaration at all", () => {
 test("letter spacing is expressed in em", () => {
   assert.match(typographyCss(withTypography({ letterSpacing: 0.01 })), /--letter-spacing-normal:\s*0\.01em/)
 })
+
+test("weight reaches the reading surface", () => {
+  const css = typographyCss(withTypography({ weight: 530 }))
+  assert.match(css, /\[data-component="markdown"\]\s*\{[^}]*font-weight:\s*var\(--font-weight-regular\)/)
+})
+
+test("spacing, line height and scale reach the reading surface", () => {
+  const css = typographyCss(withTypography({ letterSpacing: 0.01, lineHeight: 1.6, scale: 1.1 }))
+  assert.match(css, /\[data-component="markdown"\]\s*\{[^}]*letter-spacing:\s*var\(--letter-spacing-normal\)/)
+  assert.match(css, /\[data-component="markdown"\]\s*\{[^}]*line-height:\s*var\(--line-height-base\)/)
+  assert.match(css, /font-size:\s*calc\(1em \* 1\.1\)/)
+})
+
+test("system values emit no reading rule", () => {
+  const css = typographyCss(withTypography({ weight: null, lineHeight: null, letterSpacing: null, scale: 1 }))
+  assert.equal(css.includes('[data-component="markdown"]'), false)
+})
