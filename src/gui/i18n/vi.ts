@@ -6,6 +6,9 @@ export const vi: Record<string, string> = {
   "section.cursor": "Con trỏ",
   "section.preset": "Bộ cài sẵn",
   "section.language": "Ngôn ngữ",
+  "tab.theme": "Giao diện",
+  "tab.general": "Chung",
+  "tab.groupLabel": "Các mục cài đặt",
 
   "language.title": "Ngôn ngữ giao diện",
   "language.note": "Chỉ đổi trang cài đặt của Sơn Mài. Ngôn ngữ của OpenCode nằm ở Cài đặt › General.",

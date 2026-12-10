@@ -6,6 +6,9 @@ export const en: Record<string, string> = {
   "section.cursor": "Cursor",
   "section.preset": "Preset",
   "section.language": "Language",
+  "tab.theme": "Appearance",
+  "tab.general": "General",
+  "tab.groupLabel": "Settings sections",
 
   "language.title": "Interface language",
   "language.note": "Applies to Sơn Mài's own settings page. OpenCode's own interface language is in Settings › General.",
