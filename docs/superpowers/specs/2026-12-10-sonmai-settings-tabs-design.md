@@ -1,0 +1,92 @@
+# Sơn Mài settings tabs — design
+
+2026-12-10
+
+## Intent
+
+The settings page is one long scroll of six stacked sections. To change the pointer trail
+you scroll past the whole font catalog. The user asked for tabs above the content, one per
+area, so a setting is two clicks away instead of a hunt.
+
+Decided with the user: in-page tabs that show one area at a time (approach A), and the last
+tab gathers the language picker with preset import/export.
+
+## Goals
+
+- A tab row above the sections: **Giao diện / Chữ / Hiệu ứng / Con trỏ / Chung**
+  (EN: Appearance / Type / Effects / Cursor / General).
+- Only the selected tab's sections render.
+- Language and preset import/export live together under **Chung**.
+- The tab is remembered across opens.
+- The app's own settings search still lands on the right row: each row keeps its
+  `data-action` id, entries point at real ids, and search opens the tab that holds the row.
+
+## Non-goals
+
+- Splitting into several app settings pages (approach C).
+- A search box inside the page; the app already has one.
+- Tabs for individual fonts. The catalog stays one tab.
+
+## Approaches considered
+
+- **A. In-page filtering tabs — chosen.** One app settings entry, each screen short,
+  matches the request. Costs a tab bar and a target→tab mapping.
+- **B. Sticky jump links over one long page.** Lowest risk, search untouched, but the page
+  stays long; it is navigation, not tabs.
+- **C. Several app settings pages.** No custom tab UI, but five or six Sơn Mài entries
+  appear in the app's settings nav, each with its own header.
+
+## How it works
+
+**Page and target.** `SettingsPage.render` receives `target`, the entry search is revealing.
+`Page` maps it to a tab, so a search lands on the row's tab before the host scrolls to the
+row. Without a target it uses the remembered tab, then `theme`.
+
+The host re-invokes a contribution's `render` when its input changes, and its reveal loop
+waits for the row to appear through a `MutationObserver`, so a row that only exists after
+the tab switch is still found and highlighted. If it turns out `target` does not change
+while the page is already open, the fallback is to keep sections mounted and scroll instead
+of filter; that is a later decision, not part of this change.
+
+**Tabs.** No tab component is exposed to plugins, so the row is built from
+`ctx.ui.Button size="small"`: active uses `variant="contrast"`, the rest `ghost`, with
+`aria-pressed`. Buttons wrap on a narrow window. The row is not sticky: the app's own pages
+scroll, and a sticky bar would need to copy the dialog's background variable, which is a
+guess we do not need to make.
+
+**State.** The last tab is stored under the plugin's own key
+`opencode-sonmai:tab` in `localStorage`, validated against the known tab ids; a blocked or
+corrupt value falls back to `theme`. It is UI state, not preset state, so it does not travel
+with an exported preset.
+
+**Unmounting.** Inactive sections are not rendered. The font catalog's installed-font
+detection therefore runs when its tab opens, not at page load, and leaving the tab drops the
+catalog's filter/search state. Both are acceptable: the detection is a canvas measurement
+over ~14 families and the filters are transient.
+
+**Search entries.** The current entries use ids (`theme`, `typography`, …) that no row has,
+so search cannot reveal them today. They are replaced with one entry per real row:
+
+`theme-picker`, `theme-manual`, `typography-filters`, `typography-manage`,
+`typography-weight`, `typography-lineheight`, `typography-spacing`, `typography-scale`,
+`effects-enabled`, `effects-background`, `effects-entrance`, `effects-hover`,
+`effects-panel`, `effects-intensity`, `cursor-light`, `cursor-light-size`, `cursor-custom`,
+`cursor-shape`, `cursor-trail`, `cursor-trail-count`, `preset-export`, `preset-import`,
+`language`, plus one entry with the page id `opencode-sonmai` for the page itself.
+
+## My calls
+
+- The tab label is "Chung" / "General" rather than "Setting", to avoid a tab named
+  "Setting" inside Settings. Trivial to rename.
+- Tabs do not persist into the preset.
+- Row-level search entries, not section-level ones.
+- Filters inside a tab are not kept when switching tabs.
+
+## Tests
+
+- `tabForEntry` maps every entry id to the tab that renders it; unknown ids fall back to the
+  stored tab.
+- The stored tab is validated: a known id is kept, anything else falls back.
+- Every `SettingEntry.id` (other than the page id) appears as a `SettingsRow id=` in the
+  section sources, so a renamed row cannot silently break search.
+- Existing theme/typography/effects/cursor/preset tests keep passing.
