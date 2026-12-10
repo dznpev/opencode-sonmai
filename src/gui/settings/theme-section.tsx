@@ -5,6 +5,9 @@ import type { definition } from "../definition.ts"
 import type { Preset } from "../preset.ts"
 import { CURATED, readSelectedTheme, themeKey, type ThemeFile } from "../theme.ts"
 import { applyTheme, previewFor, type ThemePreview } from "../theme-apply.ts"
+import { wideRowCss } from "./wide-row.ts"
+
+const PICKER_ROW_ID = "theme-picker"
 
 function safeStorage(): Storage | null {
   try {
@@ -58,8 +61,7 @@ function Card(props: {
         background: props.preview.background,
         cursor: "pointer",
         "text-align": "left",
-        width: "168px",
-        "flex": "0 0 auto",
+        "min-width": 0,
       }}
     >
       <div
@@ -112,8 +114,17 @@ export function ThemeSection(props: { preset: Preset; onChange: (patch: Partial<
 
   return (
     <ctx.ui.SettingsSection title={t("section.theme")}>
-      <ctx.ui.SettingsRow id="theme-picker" title={t("theme.choose")} description={t("theme.chooseNote")}>
-        <div style={{ display: "flex", gap: "10px", "flex-wrap": "wrap", "justify-content": "flex-end" }}>
+      <style>{wideRowCss(PICKER_ROW_ID)}</style>
+      <ctx.ui.SettingsRow id={PICKER_ROW_ID} title={t("theme.choose")} description={t("theme.chooseNote")}>
+        {/* Full width under the description, so the cards wrap instead of overflowing the list. */}
+        <div
+          style={{
+            display: "grid",
+            "grid-template-columns": "repeat(auto-fill, minmax(160px, 1fr))",
+            gap: "10px",
+            width: "100%",
+          }}
+        >
           <For each={CURATED}>
             {(theme) => (
               <Card

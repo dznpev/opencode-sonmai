@@ -179,6 +179,12 @@ plugin therefore does what a second window would: `localStorage.setItem` the key
 dispatch the same `storage` event. Without the dispatch, the write would only take effect on
 the next restart, because a document never receives its own `storage` event.
 
+The cards sit on their own full-width line below the description. Above 640px the app lays a
+settings row out as one non-wrapping flex line and sizes the control to its content, so a
+strip of five cards overflows the list and squeezes the copy to zero width. `Ui.SettingsRow`
+has no prop for that, so the section styles its own row (`data-action="theme-picker"`) to
+wrap; the selectors are pinned in `wide-row.test.ts`.
+
 If the write throws (storage blocked, opaque origin) the section reports it and falls back to
 the manual step below. It never claims success it did not achieve.
 
