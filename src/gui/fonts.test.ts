@@ -1,43 +1,64 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { FONTS, VI_SAMPLE, CODE_SAMPLE, filterFonts, type FontFilter } from "./fonts.ts"
-import { cssFontStack } from "./css/sanitize.ts"
+import {
+  FONTS,
+  defaultSample,
+  downloadable,
+  filterFonts,
+  fontsForRole,
+  webFontForStack,
+  type FontEntry,
+} from "./fonts.ts"
 
-const NONE: FontFilter = { vietnamese: false, mono: false, query: "" }
-
-test("no filter returns everything in declaration order", () => {
-  assert.deepEqual(filterFonts(FONTS, NONE), [...FONTS])
+test("the catalog has the documented roles", () => {
+  assert.equal(fontsForRole("ui").length, 11)
+  assert.equal(fontsForRole("code").length, 9)
+  assert.equal(fontsForRole("terminal").length, 2)
 })
 
-test("the Vietnamese chip keeps only covered fonts", () => {
-  const got = filterFonts(FONTS, { ...NONE, vietnamese: true })
-  assert.ok(got.length > 0)
-  assert.ok(got.every((f) => f.vietnamese))
+test("every downloadable entry carries what a download needs", () => {
+  for (const entry of FONTS) {
+    assert.ok(entry.note.en.length > 0, `${entry.id} needs an English note`)
+    assert.ok(entry.note.vi.length > 0, `${entry.id} needs a Vietnamese note`)
+    if (entry.origin === "system") continue
+    assert.ok(downloadable(entry), `${entry.id} needs googleFamily, pageUrl and weights`)
+    assert.ok(entry.googleFamily && entry.pageUrl)
+    assert.ok(entry.weights && entry.weights.length > 0)
+    for (const weight of entry.weights) assert.ok([400, 500, 700].includes(weight))
+  }
 })
 
-test("the mono chip keeps only monospace families", () => {
-  assert.ok(filterFonts(FONTS, { ...NONE, mono: true }).every((f) => f.mono))
+test("only Fira Code claims no Vietnamese support", () => {
+  const without = FONTS.filter((entry) => !entry.vietnamese).map((entry) => entry.id)
+  assert.deepEqual(without, ["fira-code"])
 })
 
-test("the query matches label and stack, case-insensitively", () => {
-  const got = filterFonts(FONTS, { ...NONE, query: "MONO" })
-  assert.ok(got.length > 0)
-  assert.ok(got.every((f) => `${f.label} ${f.stack}`.toLowerCase().includes("mono")))
+test("filters combine status, language and query", () => {
+  const available = new Set(["segoe-ui", "consolas"])
+  const isAvailable = (entry: FontEntry) => available.has(entry.id)
+
+  const installedUi = filterFonts(
+    fontsForRole("ui"),
+    { status: "available", language: "all", query: "" },
+    isAvailable,
+  )
+  assert.deepEqual(
+    installedUi.map((entry) => entry.id),
+    ["segoe-ui"],
+  )
+
+  const missingMono = filterFonts(FONTS, { status: "missing", language: "vi", query: "mono" }, isAvailable)
+  assert.ok(missingMono.length > 0)
+  assert.ok(missingMono.every((entry) => entry.mono && entry.vietnamese))
 })
 
-test("chips combine as AND", () => {
-  assert.ok(filterFonts(FONTS, { ...NONE, vietnamese: true, mono: true }).every((f) => f.vietnamese && f.mono))
+test("a stack maps back to its web font", () => {
+  assert.equal(webFontForStack('"Be Vietnam Pro", system-ui, sans-serif')?.id, "be-vietnam-pro")
+  assert.equal(webFontForStack("Segoe UI, system-ui, sans-serif"), null)
+  assert.equal(webFontForStack(null), null)
 })
 
-test("the catalog is well formed and CSS-safe", () => {
-  assert.equal(new Set(FONTS.map((f) => f.id)).size, FONTS.length)
-  for (const role of ["ui", "code", "terminal"] as const) assert.ok(FONTS.some((f) => f.role === role))
-  for (const f of FONTS) assert.notEqual(cssFontStack(f.stack), null, `${f.id} stack is not CSS-safe`)
-})
-
-test("sample strings carry the Vietnamese diacritics the previews need", () => {
-  assert.match(VI_SAMPLE, /Đặng Thuỳ Trâm/)
-  assert.match(VI_SAMPLE, /ắằẳẵặ/)
-  assert.match(VI_SAMPLE, /ụỷỹỵ/)
-  assert.match(CODE_SAMPLE, /tổng/)
+test("the default sample follows the language", () => {
+  assert.ok(defaultSample("vi").includes("Đặng"))
+  assert.ok(defaultSample("en").includes("quick brown"))
 })

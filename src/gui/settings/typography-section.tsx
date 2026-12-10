@@ -6,7 +6,7 @@ import type { FontRole, Preset } from "../preset.ts"
 import { CODE_SAMPLE, FONTS, VI_SAMPLE, filterFonts, type FontEntry, type FontFilter } from "../fonts.ts"
 import { detectInstalled } from "../font-detect.ts"
 
-const NONE: FontFilter = { vietnamese: false, mono: false, query: "" }
+const NONE: FontFilter = { status: "all", language: "all", query: "" }
 
 /** Measures a sample with the canvas, which is how a family's presence is detected. */
 function makeMeasure(): (css: string) => number {
@@ -33,7 +33,12 @@ export function TypographySection(props: { preset: Preset; onChange: (patch: Par
     }
   })
 
-  const visible = (role: FontRole) => filterFonts(FONTS.filter((f) => f.role === role), filter())
+  const visible = (role: FontRole) =>
+    filterFonts(
+      FONTS.filter((entry) => entry.role === role),
+      filter(),
+      (entry) => installed()?.has(entry.id) ?? true,
+    )
 
   // An unknown set (detection failed) counts as available, so nothing is hidden wrongly.
   const isInstalled = (entry: FontEntry) => installed()?.has(entry.id) ?? true
@@ -75,7 +80,7 @@ export function TypographySection(props: { preset: Preset; onChange: (patch: Par
   }
 
   const Row = (p: { entry: FontEntry; role: FontRole }) => (
-    <ctx.ui.SettingsRow id={`font-${p.entry.id}`} title={p.entry.label} description={p.entry.note}>
+    <ctx.ui.SettingsRow id={`font-${p.entry.id}`} title={p.entry.label} description={p.entry.note.vi}>
       <div style={{ display: "flex", "flex-direction": "column", gap: "6px", "align-items": "flex-end" }}>
         <div style={{ "font-family": p.entry.stack, "font-size": "13px", "white-space": "nowrap" }}>{VI_SAMPLE}</div>
         <div style={{ "font-family": p.entry.stack, "font-size": "12px", opacity: 0.8, "white-space": "nowrap" }}>
@@ -112,18 +117,10 @@ export function TypographySection(props: { preset: Preset; onChange: (patch: Par
           <label style={{ display: "flex", gap: "8px", "align-items": "center", "font-size": "12px" }}>
             <ctx.ui.Switch
               label={t("typography.vietnamese")}
-              checked={filter().vietnamese}
-              onChange={(v) => setFilter({ ...filter(), vietnamese: v })}
+              checked={filter().language === "vi"}
+              onChange={(v) => setFilter({ ...filter(), language: v ? "vi" : "all" })}
             />
             {t("typography.vietnamese")}
-          </label>
-          <label style={{ display: "flex", gap: "8px", "align-items": "center", "font-size": "12px" }}>
-            <ctx.ui.Switch
-              label={t("typography.mono")}
-              checked={filter().mono}
-              onChange={(v) => setFilter({ ...filter(), mono: v })}
-            />
-            {t("typography.mono")}
           </label>
           <ctx.ui.TextInput
             label={t("typography.search")}
