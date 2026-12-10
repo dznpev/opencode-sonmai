@@ -42,17 +42,17 @@ tab gathers the language picker with preset import/export.
 `Page` maps it to a tab, so a search lands on the row's tab before the host scrolls to the
 row. Without a target it uses the remembered tab, then `theme`.
 
-The host re-invokes a contribution's `render` when its input changes, and its reveal loop
-waits for the row to appear through a `MutationObserver`, so a row that only exists after
-the tab switch is still found and highlighted. If it turns out `target` does not change
-while the page is already open, the fallback is to keep sections mounted and scroll instead
-of filter; that is a later decision, not part of this change.
+The host mounts the page once and passes `target` as a reactive getter, so `Page` watches it
+with a `createEffect`; that effect, not a remount, is what opens the row's tab while Settings
+is already open. The reveal loop waits for the row to appear through a `MutationObserver`, so
+a row that only exists after the tab switch is still found and highlighted.
 
 **Tabs.** No tab component is exposed to plugins, so the row is built from
-`ctx.ui.Button size="small"`: active uses `variant="contrast"`, the rest `ghost`, with
-`aria-pressed`. Buttons wrap on a narrow window. The row is not sticky: the app's own pages
-scroll, and a sticky bar would need to copy the dialog's background variable, which is a
-guess we do not need to make.
+`ctx.ui.Button size="small"`: active uses `variant="contrast"`, the rest `ghost`. The SDK
+exposes no `aria-pressed` prop, so the active button also carries a visually hidden
+"current" label, which joins its accessible name. Buttons wrap on a narrow window. The row
+is not sticky: the app's own pages scroll, and a sticky bar would need to copy the dialog's
+background variable, which is a guess we do not need to make.
 
 **State.** The last tab is stored under the plugin's own key
 `opencode-sonmai:tab` in `localStorage`, validated against the known tab ids; a blocked or
