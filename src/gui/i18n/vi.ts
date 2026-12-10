@@ -87,7 +87,7 @@ export const vi: Record<string, string> = {
   "preset.exportBody": "Ghi gu hiện tại ra file JSON để chia sẻ.",
   "preset.export": "Xuất",
   "preset.importTitle": "Nhập bộ cài",
-  "preset.importBody": "Nạp bộ cài được chia sẻ. Bạn thấy thay đổi trước khi áp dụng.",
+  "preset.importBody": "Nạp bộ cài được chia sẻ. Bạn xem tên, cảnh báo và gợi ý theme trước khi áp dụng.",
   "preset.chooseFile": "Chọn file",
   "preset.pasteLabel": "Dán JSON bộ cài",
   "preset.parse": "Đọc",

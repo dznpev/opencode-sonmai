@@ -1,6 +1,6 @@
 # Sơn Mài
 
-[English](README.md) · **Tiếng Việt**
+[English](https://github.com/dznpev/opencode-sonmai/blob/master/README.md) · **Tiếng Việt**
 
 Bộ tuỳ biến cho [OpenCode Desktop](https://opencode.ai): năm theme màu tuyển sẵn, kiểu chữ,
 chuyển động và cảm giác con trỏ — gói trong một trang cài đặt và một preset mang đi được.
@@ -101,12 +101,14 @@ Khởi động lại app, rồi mở **Settings › Sơn Mài**. Nếu không th
 - **Con trỏ.** Một listener `pointermove`, gộp qua `requestAnimationFrame`; vị trí ghi bằng
   transform nên không rời compositor. Con trỏ hiện chưa tôn trọng Reduce motion; xem
   [Hạn chế](#hạn-chế).
+- **Ngôn ngữ.** Picker chỉ đổi phần chữ của Sơn Mài. Ngôn ngữ giao diện OpenCode vẫn nằm ở
+  nơi app đặt nó.
 - **Preset.** Xem [Preset](#preset) bên dưới.
 
 ## Preset
 
 Preset là một file JSON chứa các thiết lập hiển thị. Export ghi file vào nơi bạn chọn;
-Import cho xem trước những gì sẽ đổi trước khi áp dụng.
+Import hiện tên preset, cảnh báo và gợi ý theme trước khi áp dụng.
 
 - File preset giới hạn 256 KiB; ảnh con trỏ bên trong giới hạn 32 KiB.
 - Ảnh con trỏ được vẽ từ nguồn không quá 512×512 thành 32×32.
@@ -114,8 +116,6 @@ Import cho xem trước những gì sẽ đổi trước khi áp dụng.
 - `recommends.theme` chỉ là gợi ý, không tự áp dụng — màn hình import hiện link sang
   Appearance.
 - Ngôn ngữ giao diện đi theo preset.
-- **Ngôn ngữ.** Picker chỉ đổi phần chữ của Sơn Mài. Ngôn ngữ giao diện OpenCode vẫn nằm ở
-  nơi app đặt nó.
 
 ## Quyền riêng tư và an toàn
 

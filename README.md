@@ -1,6 +1,6 @@
 # Sơn Mài
 
-**English** · [Tiếng Việt](README.vi.md)
+**English** · [Tiếng Việt](https://github.com/dznpev/opencode-sonmai/blob/master/README.vi.md)
 
 A customisation suite for [OpenCode Desktop](https://opencode.ai): five curated colour
 themes, typography, motion, and cursor feel — one settings page, one portable preset.
@@ -102,12 +102,14 @@ Restart the app, then open **Settings › Sơn Mài**. If it is not listed, chec
 - **Cursor.** One `pointermove` listener coalesced through `requestAnimationFrame`;
   positions are written as transforms so they stay on the compositor. The pointer does not
   currently honour Reduce motion; see [Limitations](#limitations).
+- **Language.** The picker changes Sơn Mài's own copy only. OpenCode's interface language
+  stays where the app puts it.
 - **Presets.** See [Presets](#presets) below.
 
 ## Presets
 
 A preset is a JSON file holding the visual settings. Export writes it wherever you choose;
-import previews what will change before applying it.
+import shows the preset's name, warnings and theme advice before applying it.
 
 - Preset files are capped at 256 KiB; a cursor image inside one is capped at 32 KiB.
 - A cursor image is drawn from a source no larger than 512×512 at 32×32.
@@ -115,8 +117,6 @@ import previews what will change before applying it.
 - `recommends.theme` is advice, not applied automatically — the import shows a link to
   Appearance instead.
 - The interface language travels with the preset.
-- **Language.** The picker changes Sơn Mài's own copy only. OpenCode's interface language
-  stays where the app puts it.
 
 ## Privacy and safety
 

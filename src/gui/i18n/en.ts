@@ -87,7 +87,7 @@ export const en: Record<string, string> = {
   "preset.exportBody": "Write your current look to a JSON file you can share.",
   "preset.export": "Export",
   "preset.importTitle": "Import preset",
-  "preset.importBody": "Load a shared preset. You see what changes before applying it.",
+  "preset.importBody": "Load a shared preset. You see its name, warnings and theme advice before applying it.",
   "preset.chooseFile": "Choose file",
   "preset.pasteLabel": "Paste preset JSON",
   "preset.parse": "Read",
