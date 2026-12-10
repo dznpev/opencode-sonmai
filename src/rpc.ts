@@ -47,6 +47,46 @@ export const Sonmai = Rpc.define({
         },
       },
     },
+    loadWebFont: {
+      input: {
+        type: "object",
+        properties: {
+          family: { type: "string" },
+          weights: { type: "array", items: { type: "number" } },
+        },
+        required: ["family", "weights"],
+        additionalProperties: false,
+      },
+      output: {
+        type: "object",
+        properties: {
+          css: { type: "string" },
+          bytes: { type: "number" },
+        },
+        required: ["css", "bytes"],
+        additionalProperties: false,
+      },
+      errors: {
+        not_allowed: {
+          type: "object",
+          properties: { family: { type: "string" } },
+          required: ["family"],
+          additionalProperties: false,
+        },
+        too_large: {
+          type: "object",
+          properties: { bytes: { type: "number" } },
+          required: ["bytes"],
+          additionalProperties: false,
+        },
+        network: {
+          type: "object",
+          properties: { message: { type: "string" } },
+          required: ["message"],
+          additionalProperties: false,
+        },
+      },
+    },
   },
   events: {},
 })
