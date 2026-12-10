@@ -5,6 +5,8 @@ import { composeCss } from "./gui/compose.ts"
 import { createPointerLayer } from "./gui/pointer.ts"
 import { CURATED } from "./gui/theme.ts"
 import { Page } from "./gui/settings/page.tsx"
+import { searchEntries } from "./gui/settings/tabs.ts"
+import { pickLanguage } from "./gui/language.ts"
 
 export default Plugin.define({
   ...definition,
@@ -20,15 +22,9 @@ export default Plugin.define({
         return ctx.t("title")
       },
       get entries() {
-        return [
-          { id: "theme", title: ctx.t("section.theme") },
-          { id: "typography", title: ctx.t("section.typography") },
-          { id: "effects", title: ctx.t("section.effects") },
-          { id: "cursor", title: ctx.t("section.cursor") },
-          { id: "preset", title: ctx.t("section.preset") },
-        ]
+        return searchEntries(pickLanguage(ctx.stores.preset.value.language, ctx.locale.locale()))
       },
-      render: () => <Page />,
+      render: (input) => <Page target={input.target} />,
     })
 
     const root = document.documentElement
