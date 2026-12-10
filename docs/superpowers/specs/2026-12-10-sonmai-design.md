@@ -1,8 +1,14 @@
 # Sơn Mài — design
 
 Date: 2026-12-10
-Status: awaiting approval
+Status: historical design note — written before implementation; the README describes what ships
 Target: OpenCode Desktop 2.5.0 (Windows dev box, Node 24, npm 11, no bun)
+
+> **Historical.** This is the design as it was approved before implementation. It predates
+> the settings-tab rework (`2026-12-10-sonmai-settings-tabs-design.md`) and the
+> `opencode-sonmai` rename, so some details below no longer match the code: the old id
+> `sonmai`, four stacked sections instead of five tabs, and the early rule against writing
+> `opencode-theme-id`, which the one-click theme cards now do on a click. Kept for rationale.
 
 ## Intent
 

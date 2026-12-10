@@ -39,9 +39,10 @@ no automated harness for layout or host integration; the checklist is the gate.
 - **Tests first.** Write the failing test, watch it fail, then implement. The pure modules
   under `src/gui/` are testable without a DOM; keep logic there rather than in components.
 - **No new runtime dependencies** without a reason that survives review.
-- **Copy lives in both dictionaries.** Every user-facing string gets a key in
-  `src/gui/i18n/en.ts` and `src/gui/i18n/vi.ts`; `npm test` checks that every tab, entry and
-  section key exists in both.
+- **New copy lives in both dictionaries.** Add a key to `src/gui/i18n/en.ts` and
+  `src/gui/i18n/vi.ts`; `npm test` checks key parity across the two. It does not yet prove
+  every string is keyed: the background and cursor-shape option labels and the font notes are
+  still literals. Keying those is a known gap, not a pattern to copy.
 - **Do not write app-owned state in the background.** The only app-owned key the plugin writes
   is `opencode-theme-id`, on a theme-card click. Everything else is the plugin's own store.
 - **Presets stay backward compatible.** A stored preset that lacks a newer field must still

@@ -1,9 +1,10 @@
 # Sơn Mài Implementation Plan
 
-> **Status: executed.** The plugin id was later changed from `sonmai` to
-> `opencode-sonmai` while the project was still unpublished. The code uses
-> `opencode-sonmai`; the `sonmai` ids in the task text below are the historical
-> values this plan was executed with.
+> **Status: executed, historical in places.** The plugin id was later changed from `sonmai`
+> to `opencode-sonmai` while the project was still unpublished, the settings page later
+> gained five tabs, and the theme cards later began writing `opencode-theme-id` on a click.
+> The `sonmai` ids and the read-only rule in the task text below are the historical values
+> this plan was executed with; the README describes what ships.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

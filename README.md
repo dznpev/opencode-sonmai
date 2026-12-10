@@ -97,23 +97,38 @@ Restart the app, then open **Settings › Sơn Mài**. If it is not listed, chec
 - **Typography.** Overrides are CSS custom properties applied with `!important`, because the
   app writes its own font inline. Installed families are detected by measuring a sample;
   the catalog renders real previews instead of claiming a font exists.
-- **Effects and cursor.** Generated CSS keyed to the app's own data attributes, gated by the
-  app's Reduce motion setting. The pointer layer is one `pointermove` listener coalesced
-  through `requestAnimationFrame`; positions are written as transforms so they stay on the
-  compositor.
-- **Presets.** A preset is a small JSON file validated before it is applied. Cursor images
-  are data URLs, resized and size-capped in the window.
+- **Effects.** Generated CSS keyed to the app's own data attributes, gated by the app's
+  Reduce motion setting.
+- **Cursor.** One `pointermove` listener coalesced through `requestAnimationFrame`;
+  positions are written as transforms so they stay on the compositor. The pointer does not
+  currently honour Reduce motion; see [Limitations](#limitations).
+- **Presets.** See [Presets](#presets) below.
+
+## Presets
+
+A preset is a JSON file holding the visual settings. Export writes it wherever you choose;
+import previews what will change before applying it.
+
+- Preset files are capped at 256 KiB; a cursor image inside one is capped at 32 KiB.
+- A cursor image is drawn from a source no larger than 512×512 at 32×32.
+- A preset whose `version` is above 1 is refused; this build understands version 1.
+- `recommends.theme` is advice, not applied automatically — the import shows a link to
+  Appearance instead.
+- The interface language travels with the preset.
 - **Language.** The picker changes Sơn Mài's own copy only. OpenCode's interface language
   stays where the app puts it.
 
 ## Privacy and safety
 
 - No network requests, telemetry, analytics, or remote presets.
-- The plugin reads its own store (`plugin.opencode-sonmai.preset`). It writes app-owned
-  `opencode-theme-id` only when you click a theme card, never in the background.
-- The settings page remembers its last tab in `localStorage["opencode-sonmai:tab"]`.
-- It does not patch the app bundle or touch files outside the plugin store.
-- Cursor images stay in the local store; nothing is uploaded.
+- **Reads:** its own store (`plugin.opencode-sonmai.preset`), the app's
+  `opencode-theme-id`/`data-theme` to show which theme is selected, and only files you pick
+  for import or a cursor image.
+- **Writes:** its own store, its last settings tab (`localStorage["opencode-sonmai:tab"]`),
+  the preset file you choose to export, and app-owned `opencode-theme-id` only when you click
+  a theme card — never in the background.
+- It does not patch the app bundle or edit the app's config.
+- Nothing is uploaded; cursor images stay in the local store.
 
 ## Limitations
 
@@ -128,6 +143,8 @@ Restart the app, then open **Settings › Sơn Mài**. If it is not listed, chec
   update can make a cosmetic part stop working; it fails to "no effect", not to a crash.
 - **One palette set.** There is no custom palette editor by design: five finished themes
   beat five plus a colour picker that needs contrast checking.
+- **The pointer ignores Reduce motion.** Effects stop, but the pointer light and trail keep
+  following the pointer. Making them stop is a known gap, not a setting.
 
 ## Troubleshooting
 
@@ -150,7 +167,7 @@ npm run typecheck
 npm run dev        # vite build --watch
 ```
 
-Before a release, run [`docs/manual-checklist.md`](docs/manual-checklist.md). It is the
+Before a release, run [`docs/manual-checklist.md`](https://github.com/dznpev/opencode-sonmai/blob/master/docs/manual-checklist.md). It is the
 manual gate for a GUI plugin.
 
 Source layout:
@@ -184,11 +201,23 @@ renaming it would orphan every preset already shared.
 
 ## Documentation
 
-- Design: [`docs/superpowers/specs/2026-12-10-sonmai-design.md`](docs/superpowers/specs/2026-12-10-sonmai-design.md)
-- Settings tabs design: [`docs/superpowers/specs/2026-12-10-sonmai-settings-tabs-design.md`](docs/superpowers/specs/2026-12-10-sonmai-settings-tabs-design.md)
-- Implementation plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)
-- Manual test checklist: [`docs/manual-checklist.md`](docs/manual-checklist.md)
+- Current design (settings tabs): [`docs/superpowers/specs/2026-12-10-sonmai-settings-tabs-design.md`](https://github.com/dznpev/opencode-sonmai/blob/master/docs/superpowers/specs/2026-12-10-sonmai-settings-tabs-design.md)
+- Manual test checklist: [`docs/manual-checklist.md`](https://github.com/dznpev/opencode-sonmai/blob/master/docs/manual-checklist.md)
+- Historical notes: the [original design](https://github.com/dznpev/opencode-sonmai/blob/master/docs/superpowers/specs/2026-12-10-sonmai-design.md)
+  and its [implementation plan](https://github.com/dznpev/opencode-sonmai/blob/master/docs/superpowers/plans/2026-12-10-sonmai-implementation.md)
+  were written before the tab rework and the `opencode-sonmai` rename. They are kept for
+  rationale, not as a description of what ships.
+
+## Contributing
+
+See [CONTRIBUTING.md](https://github.com/dznpev/opencode-sonmai/blob/master/CONTRIBUTING.md)
+for setup, the pre-PR gates, and the codebase rules. Before a release, run the
+[manual checklist](https://github.com/dznpev/opencode-sonmai/blob/master/docs/manual-checklist.md).
+
+## Changelog
+
+See [CHANGELOG.md](https://github.com/dznpev/opencode-sonmai/blob/master/CHANGELOG.md).
 
 ## License
 
-MIT © 2026 Dizeno. See [LICENSE](LICENSE).
+MIT © 2026 Dizeno. See [LICENSE](https://github.com/dznpev/opencode-sonmai/blob/master/LICENSE).

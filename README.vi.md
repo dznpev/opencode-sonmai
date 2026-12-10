@@ -96,22 +96,38 @@ Khởi động lại app, rồi mở **Settings › Sơn Mài**. Nếu không th
 - **Kiểu chữ.** Ghi đè bằng CSS custom property kèm `!important`, vì app tự set font bằng
   inline style. Font đã cài được nhận diện bằng cách đo mẫu chữ; danh mục hiển thị preview
   thật thay vì khẳng định font có sẵn.
-- **Hiệu ứng và con trỏ.** CSS sinh ra bám theo data attribute của app, và tự tắt theo thiết
-  lập Reduce motion của app. Lớp con trỏ dùng một listener `pointermove`, gộp qua
-  `requestAnimationFrame`; vị trí ghi bằng transform nên không rời compositor.
-- **Preset.** Preset là một file JSON nhỏ, được kiểm tra trước khi áp dụng. Ảnh con trỏ là
-  data URL, được thu nhỏ và giới hạn dung lượng ngay trong cửa sổ.
+- **Hiệu ứng.** CSS sinh ra bám theo data attribute của app, và tự tắt theo thiết lập Reduce
+  motion của app.
+- **Con trỏ.** Một listener `pointermove`, gộp qua `requestAnimationFrame`; vị trí ghi bằng
+  transform nên không rời compositor. Con trỏ hiện chưa tôn trọng Reduce motion; xem
+  [Hạn chế](#hạn-chế).
+- **Preset.** Xem [Preset](#preset) bên dưới.
+
+## Preset
+
+Preset là một file JSON chứa các thiết lập hiển thị. Export ghi file vào nơi bạn chọn;
+Import cho xem trước những gì sẽ đổi trước khi áp dụng.
+
+- File preset giới hạn 256 KiB; ảnh con trỏ bên trong giới hạn 32 KiB.
+- Ảnh con trỏ được vẽ từ nguồn không quá 512×512 thành 32×32.
+- Preset có `version` lớn hơn 1 bị từ chối; bản này hiểu version 1.
+- `recommends.theme` chỉ là gợi ý, không tự áp dụng — màn hình import hiện link sang
+  Appearance.
+- Ngôn ngữ giao diện đi theo preset.
 - **Ngôn ngữ.** Picker chỉ đổi phần chữ của Sơn Mài. Ngôn ngữ giao diện OpenCode vẫn nằm ở
   nơi app đặt nó.
 
 ## Quyền riêng tư và an toàn
 
 - Không gọi mạng, không telemetry, không analytics, không tải preset từ xa.
-- Plugin đọc store của chính nó (`plugin.opencode-sonmai.preset`). Nó chỉ ghi key
-  `opencode-theme-id` của app khi bạn bấm một thẻ theme, không bao giờ ghi ngầm.
-- Trang cài đặt nhớ tab cuối trong `localStorage["opencode-sonmai:tab"]`.
-- Không patch bundle của app, không đụng file ngoài store của plugin.
-- Ảnh con trỏ nằm trong store cục bộ; không upload đi đâu.
+- **Đọc:** store của chính nó (`plugin.opencode-sonmai.preset`), các key
+  `opencode-theme-id`/`data-theme` của app để hiển thị theme đang chọn, và chỉ những file
+  bạn chọn để import hoặc làm ảnh con trỏ.
+- **Ghi:** store của chính nó, tab cài đặt cuối (`localStorage["opencode-sonmai:tab"]`),
+  file preset bạn chọn để export, và key `opencode-theme-id` của app chỉ khi bạn bấm một thẻ
+  theme — không bao giờ ghi ngầm.
+- Không patch bundle của app, không sửa config của app.
+- Không upload đi đâu; ảnh con trỏ nằm trong store cục bộ.
 
 ## Hạn chế
 
@@ -125,6 +141,8 @@ Khởi động lại app, rồi mở **Settings › Sơn Mài**. Nếu không th
   có thể làm một phần hiển thị ngừng chạy; khi đó nó "không có tác dụng", không crash.
 - **Không có bảng màu tuỳ ý.** Cố ý: năm theme hoàn chỉnh tốt hơn năm theme cộng một
   colour-picker còn phải kiểm contrast.
+- **Con trỏ chưa tôn trọng Reduce motion.** Hiệu ứng dừng, nhưng đèn và vệt con trỏ vẫn bám
+  theo chuột. Đây là khoảng trống đã biết, không phải một thiết lập.
 
 ## Xử lý sự cố
 
@@ -147,7 +165,7 @@ npm run typecheck
 npm run dev        # vite build --watch
 ```
 
-Trước mỗi lần release, chạy [`docs/manual-checklist.md`](docs/manual-checklist.md). Đây là
+Trước mỗi lần release, chạy [`docs/manual-checklist.md`](https://github.com/dznpev/opencode-sonmai/blob/master/docs/manual-checklist.md). Đây là
 cổng kiểm tra tay cho một GUI plugin.
 
 Cấu trúc mã nguồn:
@@ -181,11 +199,23 @@ sẽ làm mọi preset đã chia sẻ mất liên kết.
 
 ## Tài liệu
 
-- Thiết kế: [`docs/superpowers/specs/2026-12-10-sonmai-design.md`](docs/superpowers/specs/2026-12-10-sonmai-design.md)
-- Thiết kế tab cài đặt: [`docs/superpowers/specs/2026-12-10-sonmai-settings-tabs-design.md`](docs/superpowers/specs/2026-12-10-sonmai-settings-tabs-design.md)
-- Kế hoạch triển khai: [`docs/superpowers/plans/`](docs/superpowers/plans/)
-- Checklist kiểm tra tay: [`docs/manual-checklist.md`](docs/manual-checklist.md)
+- Thiết kế hiện tại (tab cài đặt): [`docs/superpowers/specs/2026-12-10-sonmai-settings-tabs-design.md`](https://github.com/dznpev/opencode-sonmai/blob/master/docs/superpowers/specs/2026-12-10-sonmai-settings-tabs-design.md)
+- Checklist kiểm tra tay: [`docs/manual-checklist.md`](https://github.com/dznpev/opencode-sonmai/blob/master/docs/manual-checklist.md)
+- Ghi chú lịch sử: [thiết kế ban đầu](https://github.com/dznpev/opencode-sonmai/blob/master/docs/superpowers/specs/2026-12-10-sonmai-design.md)
+  và [kế hoạch triển khai](https://github.com/dznpev/opencode-sonmai/blob/master/docs/superpowers/plans/2026-12-10-sonmai-implementation.md)
+  được viết trước đợt tách tab và trước khi đổi tên thành `opencode-sonmai`. Giữ lại để tra
+  lý do thiết kế, không phải mô tả bản đang chạy.
+
+## Đóng góp
+
+Xem [CONTRIBUTING.md](https://github.com/dznpev/opencode-sonmai/blob/master/CONTRIBUTING.md)
+để biết cách cài, các cổng kiểm tra trước PR và quy ước code. Trước mỗi lần release, chạy
+[checklist kiểm tra tay](https://github.com/dznpev/opencode-sonmai/blob/master/docs/manual-checklist.md).
+
+## Lịch sử thay đổi
+
+Xem [CHANGELOG.md](https://github.com/dznpev/opencode-sonmai/blob/master/CHANGELOG.md).
 
 ## Giấy phép
 
-MIT © 2026 Dizeno. Xem [LICENSE](LICENSE).
+MIT © 2026 Dizeno. Xem [LICENSE](https://github.com/dznpev/opencode-sonmai/blob/master/LICENSE).

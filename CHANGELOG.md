@@ -4,9 +4,9 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## Unreleased
 
-## [0.1.0] — unreleased
+## 0.1.0 — unreleased
 
 First pre-release. Not on npm yet; install from the repository.
 
@@ -34,6 +34,3 @@ First pre-release. Not on npm yet; install from the repository.
   falling back.
 - The pointer layer writes transforms rather than root custom properties, so it no longer
   causes style recalculation on every frame.
-
-[Unreleased]: https://github.com/dznpev/opencode-sonmai/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/dznpev/opencode-sonmai/releases/tag/v0.1.0
