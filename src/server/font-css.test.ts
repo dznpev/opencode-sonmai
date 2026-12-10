@@ -109,6 +109,28 @@ test("a font URL on another host is refused", async () => {
   )
 })
 
+test("a non-https font URL is refused instead of passed through", async () => {
+  const cssUrl = googleFontCssUrl("Inter", [400])
+  const hostile = CSS.replace("https://fonts.gstatic.com/s/bevietnampro/v12/a.woff2", "http://fonts.gstatic.com/s/bevietnampro/v12/a.woff2")
+  const fake = fakeFetch({
+    [cssUrl]: { text: hostile },
+    "https://fonts.gstatic.com/s/bevietnampro/v12/b.woff2": { bytes: font() },
+  })
+  await assert.rejects(
+    loadWebFontCss({ family: "Inter", weights: [400] }, fake.fetch),
+    (error: unknown) => error instanceof FontLoadError && error.code === "not_allowed",
+  )
+})
+
+test("a protocol-relative font URL is refused", async () => {
+  const cssUrl = googleFontCssUrl("Inter", [400])
+  const hostile = CSS.replace("https://fonts.gstatic.com/s/bevietnampro/v12/a.woff2", "//fonts.gstatic.com/s/bevietnampro/v12/a.woff2")
+  await assert.rejects(
+    loadWebFontCss({ family: "Inter", weights: [400] }, fakeFetch({ [cssUrl]: { text: hostile } }).fetch),
+    (error: unknown) => error instanceof FontLoadError && error.code === "not_allowed",
+  )
+})
+
 test("an oversized font is refused", async () => {
   const cssUrl = googleFontCssUrl("Inter", [400])
   const fake = fakeFetch({

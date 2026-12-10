@@ -42,8 +42,8 @@ export function googleFontCssUrl(family: string, weights: readonly number[]): st
 
 export function fontUrls(css: string): string[] {
   const urls: string[] = []
-  for (const match of css.matchAll(/url\(\s*['"]?(https:\/\/[^)'"]+)['"]?\s*\)/g)) {
-    if (match[1]) urls.push(match[1])
+  for (const match of css.matchAll(/url\(\s*['"]?([^)'"]+)['"]?\s*\)/g)) {
+    if (match[1]) urls.push(match[1].trim())
   }
   return urls
 }
@@ -87,13 +87,13 @@ export async function loadWebFontCss(
 
   let bytes = 0
   for (const url of urls) {
-    let host: string
+    let parsed: URL
     try {
-      host = new URL(url).hostname
+      parsed = new URL(url)
     } catch {
       throw new FontLoadError("not_allowed", "That font URL is not valid")
     }
-    if (host !== "fonts.gstatic.com") {
+    if (parsed.protocol !== "https:" || parsed.hostname !== "fonts.gstatic.com") {
       throw new FontLoadError("not_allowed", "That font file is not on Google Fonts")
     }
 

@@ -246,6 +246,8 @@ export function TypographySection(props: { preset: Preset; onChange: (patch: Par
             <ctx.ui.Button size="small" disabled={busy() === entry.id} onClick={() => void download(entry)}>
               {busy() === entry.id ? t("typography.downloading") : t("typography.download")}
             </ctx.ui.Button>
+          </Show>
+          <Show when={canDownload}>
             <ctx.ui.Button size="small" variant="ghost" onClick={() => openPage(entry)}>
               {t("typography.fontPage")} ↗
             </ctx.ui.Button>
