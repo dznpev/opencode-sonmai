@@ -92,3 +92,16 @@ test("the whole stylesheet is balanced", () => {
   const css = composeCss(p)
   assert.equal((css.match(/{/g) ?? []).length, (css.match(/}/g) ?? []).length)
 })
+
+test("writePreset copies a language change", () => {
+  const d = draft()
+  writePreset(d, { language: "vi" })
+  assert.equal(d.language, "vi")
+  assert.equal(d.effects.intensity, DEFAULT_PRESET.effects.intensity, "a language-only patch must not touch other sections")
+})
+
+test("writePreset keeps the language of an imported preset", () => {
+  const d = draft()
+  writePreset(d, { ...DEFAULT_PRESET, language: "en" })
+  assert.equal(d.language, "en")
+})

@@ -18,6 +18,7 @@ export function writePreset(draft: Preset, patch: Partial<Preset>): void {
   if (patch.version !== undefined) draft.version = patch.version
   if (patch.name !== undefined) draft.name = patch.name
   if (patch.author !== undefined) draft.author = patch.author
+  if (patch.language !== undefined) draft.language = patch.language
   if (patch.recommends !== undefined) draft.recommends = { ...patch.recommends }
   if (patch.typography !== undefined) draft.typography = { ...draft.typography, ...patch.typography }
   if (patch.effects !== undefined) draft.effects = { ...draft.effects, ...patch.effects }
