@@ -6,12 +6,6 @@ import { createPointerLayer } from "./gui/pointer.ts"
 import { CURATED } from "./gui/theme.ts"
 import { Page } from "./gui/settings/page.tsx"
 
-function createPointerElement(): HTMLElement {
-  const el = document.createElement("div")
-  el.setAttribute("data-sonmai-pointer", "")
-  return el
-}
-
 export default Plugin.define({
   ...definition,
   setup(ctx) {
@@ -44,12 +38,24 @@ export default Plugin.define({
       root,
       raf: (cb) => requestAnimationFrame(cb),
       cancel: (id) => cancelAnimationFrame(id),
-      create: createPointerElement,
+      createLight: () => {
+        const el = document.createElement("div")
+        el.setAttribute("data-sonmai-pointer", "")
+        return el
+      },
+      createTrailNode: (index) => {
+        const el = document.createElement("div")
+        el.setAttribute("data-sonmai-trail", String(index))
+        return el
+      },
+      trail: 0,
     })
 
     createEffect(() => {
       const c = ctx.stores.preset.value.cursor
-      if (c.light || c.trail) pointer.start()
+      const trail = c.trail ? Math.min(12, Math.max(0, Math.floor(c.trailCount))) : 0
+      pointer.setTrail(trail)
+      if (c.light || trail > 0) pointer.start()
       else pointer.stop()
     })
 

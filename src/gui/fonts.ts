@@ -19,6 +19,11 @@ export interface FontFilter {
 export const VI_SAMPLE = "Đặng Thuỳ Trâm — ắằẳẵặ ụỷỹỵ ơ ư ổ ộ"
 export const CODE_SAMPLE = "const answer = 42 // tổng của 6 và 7"
 
+/**
+ * Ordered so that families shipping with the operating system come first. The list is
+ * filtered at runtime against the fonts that are actually installed, so an entry the
+ * user does not have is labelled rather than silently falling back.
+ */
 export const FONTS: readonly FontEntry[] = [
   {
     id: "system-ui",
@@ -30,13 +35,40 @@ export const FONTS: readonly FontEntry[] = [
     note: "Mặc định của hệ điều hành. Luôn có, luôn đúng dấu.",
   },
   {
-    id: "inter",
-    label: "Inter",
-    stack: "Inter, system-ui, sans-serif",
+    id: "segoe-ui",
+    label: "Segoe UI",
+    stack: '"Segoe UI", system-ui, sans-serif',
     role: "ui",
     vietnamese: true,
     mono: false,
-    note: "Trung tính, dễ đọc ở cỡ nhỏ. Bản mới hỗ trợ tiếng Việt đầy đủ.",
+    note: "Có sẵn trên Windows. Dấu tiếng Việt đầy đủ.",
+  },
+  {
+    id: "tahoma",
+    label: "Tahoma",
+    stack: "Tahoma, system-ui, sans-serif",
+    role: "ui",
+    vietnamese: true,
+    mono: false,
+    note: "Có sẵn trên Windows, chữ hẹp, dấu rõ.",
+  },
+  {
+    id: "verdana",
+    label: "Verdana",
+    stack: "Verdana, system-ui, sans-serif",
+    role: "ui",
+    vietnamese: true,
+    mono: false,
+    note: "Có sẵn trên Windows, rộng và dễ đọc ở cỡ nhỏ.",
+  },
+  {
+    id: "inter",
+    label: "Inter",
+    stack: 'Inter, system-ui, sans-serif',
+    role: "ui",
+    vietnamese: true,
+    mono: false,
+    note: "Trung tính, giao diện mặc định của OpenCode dùng font này.",
   },
   {
     id: "be-vietnam-pro",
@@ -45,16 +77,34 @@ export const FONTS: readonly FontEntry[] = [
     role: "ui",
     vietnamese: true,
     mono: false,
-    note: "Thiết kế cho tiếng Việt: dấu thanh cân bằng, không bị lệch dòng.",
+    note: "Thiết kế cho tiếng Việt: dấu thanh cân bằng, không lệch dòng.",
   },
   {
-    id: "ibm-plex-sans",
-    label: "IBM Plex Sans",
-    stack: '"IBM Plex Sans", system-ui, sans-serif',
-    role: "ui",
+    id: "consolas",
+    label: "Consolas",
+    stack: "Consolas, ui-monospace, monospace",
+    role: "code",
     vietnamese: true,
-    mono: false,
-    note: "Hơi kỹ thuật, dấu tiếng Việt rõ ràng.",
+    mono: true,
+    note: "Có sẵn trên Windows. Dấu tiếng Việt ổn.",
+  },
+  {
+    id: "cascadia-code",
+    label: "Cascadia Code",
+    stack: '"Cascadia Code", ui-monospace, monospace',
+    role: "code",
+    vietnamese: false,
+    mono: true,
+    note: "Có sẵn trên Windows 11. Dấu tiếng Việt chưa được kiểm chứng đầy đủ.",
+  },
+  {
+    id: "cascadia-mono",
+    label: "Cascadia Mono",
+    stack: '"Cascadia Mono", ui-monospace, monospace',
+    role: "code",
+    vietnamese: false,
+    mono: true,
+    note: "Như Cascadia Code nhưng không có ligature.",
   },
   {
     id: "jetbrains-mono",
@@ -75,15 +125,6 @@ export const FONTS: readonly FontEntry[] = [
     note: "Ligature phổ biến nhất. Dấu tiếng Việt ổn.",
   },
   {
-    id: "cascadia-code",
-    label: "Cascadia Code",
-    stack: '"Cascadia Code", ui-monospace, monospace',
-    role: "code",
-    vietnamese: false,
-    mono: true,
-    note: "Có sẵn trên Windows 11. Dấu tiếng Việt chưa được kiểm chứng đầy đủ.",
-  },
-  {
     id: "ibm-plex-mono",
     label: "IBM Plex Mono",
     stack: '"IBM Plex Mono", ui-monospace, monospace',
@@ -91,15 +132,6 @@ export const FONTS: readonly FontEntry[] = [
     vietnamese: true,
     mono: true,
     note: "Cân bằng, dấu tiếng Việt rõ.",
-  },
-  {
-    id: "source-code-pro",
-    label: "Source Code Pro",
-    stack: '"Source Code Pro", ui-monospace, monospace',
-    role: "code",
-    vietnamese: false,
-    mono: true,
-    note: "Rất dễ đọc nhưng thiếu một số dấu tiếng Việt ở bản cũ.",
   },
   {
     id: "openmono",

@@ -1,7 +1,10 @@
-import { createSignal, onCleanup, onMount } from "solid-js"
+import { createSignal, For, onCleanup, onMount } from "solid-js"
 import { usePlugin } from "@opencode/plugin/gui"
+import { useTranslate } from "./use-translate.ts"
 import type { definition } from "../definition.ts"
-import { CURATED, readSelectedTheme, themeKey } from "../theme.ts"
+import type { Preset } from "../preset.ts"
+import { CURATED, readSelectedTheme, themeKey, type ThemeFile } from "../theme.ts"
+import { applyTheme, previewFor, type ThemePreview } from "../theme-apply.ts"
 
 function safeStorage(): Storage | null {
   try {
@@ -14,64 +17,125 @@ function safeStorage(): Storage | null {
 /**
  * The app exposes no reactive signal for the chosen theme, so the selected id is
  * re-read whenever the root's `data-theme` changes — which the app sets on every
- * theme switch. Falls back to reading once when the observer is unavailable.
+ * theme switch.
  */
 function useSelectedTheme(): () => string | null {
   const [selected, setSelected] = createSignal<string | null>(null)
-
   const read = () => setSelected(readSelectedTheme(document, safeStorage()))
 
   onMount(() => {
     read()
     if (typeof MutationObserver === "undefined") return
     const observer = new MutationObserver(read)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-color-scheme"] })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "data-color-scheme"],
+    })
     onCleanup(() => observer.disconnect())
   })
 
   return selected
 }
 
-export function ThemeSection() {
+function Card(props: {
+  theme: ThemeFile
+  preview: ThemePreview
+  selected: boolean
+  onApply: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={props.theme.name}
+      onClick={props.onApply}
+      style={{
+        display: "flex",
+        "flex-direction": "column",
+        gap: "8px",
+        padding: "10px",
+        "border-radius": "10px",
+        border: props.selected ? `2px solid ${props.preview.accent}` : "1px solid rgba(128,128,128,0.35)",
+        background: props.preview.background,
+        cursor: "pointer",
+        "text-align": "left",
+        width: "168px",
+        "flex": "0 0 auto",
+      }}
+    >
+      <div
+        style={{
+          "border-radius": "7px",
+          border: `1px solid ${props.preview.border}`,
+          background: props.preview.surface,
+          padding: "8px",
+          display: "flex",
+          "flex-direction": "column",
+          gap: "5px",
+        }}
+      >
+        <div style={{ height: "5px", width: "70%", "border-radius": "3px", background: props.preview.accent }} />
+        <div style={{ height: "4px", width: "92%", "border-radius": "3px", background: props.preview.text, opacity: 0.85 }} />
+        <div style={{ height: "4px", width: "62%", "border-radius": "3px", background: props.preview.text, opacity: 0.4 }} />
+        <div style={{ display: "flex", gap: "4px", "margin-top": "2px" }}>
+          <span style={{ height: "4px", flex: "1", background: props.preview.add, opacity: 0.8, "border-radius": "2px" }} />
+          <span style={{ height: "4px", flex: "1", background: props.preview.remove, opacity: 0.8, "border-radius": "2px" }} />
+        </div>
+      </div>
+      <div style={{ display: "flex", "align-items": "center", gap: "6px", "justify-content": "space-between" }}>
+        <span style={{ color: props.preview.text, "font-size": "12px", "font-weight": 600 }}>
+          {props.theme.name.replace("Sơn Mài · ", "")}
+        </span>
+        {props.selected ? <span style={{ color: props.preview.accent, "font-size": "12px" }}>●</span> : null}
+      </div>
+    </button>
+  )
+}
+
+export function ThemeSection(props: { preset: Preset; onChange: (patch: Partial<Preset>) => void }) {
   const ctx = usePlugin<typeof definition>()
+  const t = useTranslate(() => props.preset)
   const selected = useSelectedTheme()
+  const [fallback, setFallback] = createSignal(false)
+
+  const apply = (theme: ThemeFile) => {
+    const ok = applyTheme(themeKey(theme.id), {
+      storage: safeStorage(),
+      dispatch: (event) => window.dispatchEvent(event),
+      makeEvent: (type, init) => new StorageEvent(type, init),
+    })
+    if (ok) {
+      ctx.toast.show({ title: t("theme.applied"), description: theme.name, variant: "success" })
+    } else {
+      setFallback(true)
+    }
+  }
 
   return (
-    <ctx.ui.SettingsSection title={ctx.t("section.theme")}>
-      {CURATED.map((theme) => {
-        const key = themeKey(theme.id)
-        return (
-          <ctx.ui.SettingsRow id={`theme-${theme.id}`} title={theme.name} description={key}>
-            <span style={{ display: "inline-flex", gap: "4px", "align-items": "center" }}>
-              <span
-                style={{
-                  width: "16px",
-                  height: "16px",
-                  "border-radius": "3px",
-                  background: theme.light.palette?.neutral ?? "#f7f7f7",
-                  border: "1px solid rgba(128,128,128,0.4)",
-                  "box-shadow": `inset 0 0 0 3px ${theme.light.palette?.primary ?? "transparent"}`,
-                }}
+    <ctx.ui.SettingsSection title={t("section.theme")}>
+      <ctx.ui.SettingsRow id="theme-picker" title={t("theme.choose")} description={t("theme.chooseNote")}>
+        <div style={{ display: "flex", gap: "10px", "flex-wrap": "wrap", "justify-content": "flex-end" }}>
+          <For each={CURATED}>
+            {(theme) => (
+              <Card
+                theme={theme}
+                preview={previewFor(theme, ctx.appearance.mode())}
+                selected={selected() === themeKey(theme.id)}
+                onApply={() => apply(theme)}
               />
-              <span
-                style={{
-                  width: "16px",
-                  height: "16px",
-                  "border-radius": "3px",
-                  background: theme.dark.palette?.neutral ?? "#1f1f1f",
-                  border: "1px solid rgba(128,128,128,0.4)",
-                  "box-shadow": `inset 0 0 0 3px ${theme.dark.palette?.primary ?? "transparent"}`,
-                }}
-              />
-              {selected() === key ? <ctx.ui.Icon name="check" size="small" /> : null}
-            </span>
-          </ctx.ui.SettingsRow>
-        )
-      })}
-
-      <ctx.ui.SettingsRow id="theme-manual" title={ctx.t("theme.manualTitle")} description={ctx.t("theme.manualBody")}>
-        <ctx.ui.Button onClick={() => ctx.layout.settings("appearance")}>{ctx.t("theme.openAppearance")}</ctx.ui.Button>
+            )}
+          </For>
+        </div>
       </ctx.ui.SettingsRow>
+
+      <ctx.ui.SettingsRow id="theme-manual" title={t("theme.manualTitle")} description={t("theme.manualBody")}>
+        <ctx.ui.Button onClick={() => ctx.layout.settings("appearance")}>{t("theme.openAppearance")}</ctx.ui.Button>
+      </ctx.ui.SettingsRow>
+
+      {fallback() ? (
+        <ctx.ui.SettingsRow id="theme-fallback" title={t("theme.fallbackTitle")} description={t("theme.fallbackBody")}>
+          <ctx.ui.Button onClick={() => ctx.layout.settings("appearance")}>{t("theme.openAppearance")}</ctx.ui.Button>
+        </ctx.ui.SettingsRow>
+      ) : null}
     </ctx.ui.SettingsSection>
   )
 }

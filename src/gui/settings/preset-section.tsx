@@ -1,5 +1,6 @@
 import { createSignal, Show } from "solid-js"
 import { usePlugin } from "@opencode/plugin/gui"
+import { useTranslate } from "./use-translate.ts"
 import { Sonmai } from "../../rpc.ts"
 import type { definition } from "../definition.ts"
 import { PRESET_MAX_BYTES, parsePresetJson, type Preset } from "../preset.ts"
@@ -27,6 +28,7 @@ function describeError(err: unknown): string {
 
 export function PresetSection(props: { preset: Preset; onChange: (patch: Partial<Preset>) => void }) {
   const ctx = usePlugin<typeof definition>()
+  const t = useTranslate(() => props.preset)
   const [pending, setPending] = createSignal<PendingImport | null>(null)
   const [pasted, setPasted] = createSignal("")
 
@@ -38,7 +40,7 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
   const accept = (text: string) => {
     const result = parsePresetJson(text)
     if (!result.ok) {
-      ctx.toast.show({ title: ctx.t("preset.importFailed"), description: result.error, variant: "error" })
+      ctx.toast.show({ title: t("preset.importFailed"), description: result.error, variant: "error" })
       return
     }
     setPending({ value: result.value, warnings: result.warnings })
@@ -46,10 +48,10 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
 
   const pick = async () => {
     if (!ctx.desktop) {
-      ctx.toast.show({ title: ctx.t("preset.desktopOnly"), variant: "error" })
+      ctx.toast.show({ title: t("preset.desktopOnly"), variant: "error" })
       return
     }
-    const [path] = await ctx.desktop.pick({ extensions: ["json"], title: ctx.t("preset.pickTitle") })
+    const [path] = await ctx.desktop.pick({ extensions: ["json"], title: t("preset.pickTitle") })
     if (!path) return
 
     let res: { dataBase64: string; bytes: number }
@@ -61,8 +63,8 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
     } catch (err) {
       const detail = describeError(err)
       ctx.toast.show({
-        title: ctx.t("preset.importFailed"),
-        description: detail || ctx.t("preset.importFailedDetail"),
+        title: t("preset.importFailed"),
+        description: detail || t("preset.importFailedDetail"),
         variant: "error",
       })
       return
@@ -73,7 +75,7 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
       const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0))
       accept(new TextDecoder().decode(bytes))
     } catch {
-      ctx.toast.show({ title: ctx.t("preset.importFailed"), description: ctx.t("preset.importFailedDetail"), variant: "error" })
+      ctx.toast.show({ title: t("preset.importFailed"), description: t("preset.importFailedDetail"), variant: "error" })
     }
   }
 
@@ -82,7 +84,7 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
     if (!p) return
     props.onChange(p.value)
     setPending(null)
-    ctx.toast.show({ title: ctx.t("preset.applied"), variant: "success" })
+    ctx.toast.show({ title: t("preset.applied"), variant: "success" })
   }
 
   const selectedTheme = () => {
@@ -94,35 +96,35 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
   }
 
   return (
-    <ctx.ui.SettingsSection title={ctx.t("section.preset")}>
-      <ctx.ui.SettingsRow id="preset-export" title={ctx.t("preset.exportTitle")} description={ctx.t("preset.exportBody")}>
-        <ctx.ui.Button onClick={() => void exportPreset()}>{ctx.t("preset.export")}</ctx.ui.Button>
+    <ctx.ui.SettingsSection title={t("section.preset")}>
+      <ctx.ui.SettingsRow id="preset-export" title={t("preset.exportTitle")} description={t("preset.exportBody")}>
+        <ctx.ui.Button onClick={() => void exportPreset()}>{t("preset.export")}</ctx.ui.Button>
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="preset-import" title={ctx.t("preset.importTitle")} description={ctx.t("preset.importBody")}>
+      <ctx.ui.SettingsRow id="preset-import" title={t("preset.importTitle")} description={t("preset.importBody")}>
         <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
           <Show when={ctx.desktop}>
-            <ctx.ui.Button onClick={() => void pick()}>{ctx.t("preset.chooseFile")}</ctx.ui.Button>
+            <ctx.ui.Button onClick={() => void pick()}>{t("preset.chooseFile")}</ctx.ui.Button>
           </Show>
           <Show when={!ctx.desktop}>
             <ctx.ui.TextInput
-              label={ctx.t("preset.pasteLabel")}
+              label={t("preset.pasteLabel")}
               value={pasted()}
               onInput={setPasted}
               placeholder='{"version":1}'
             />
-            <ctx.ui.Button onClick={() => accept(pasted())}>{ctx.t("preset.parse")}</ctx.ui.Button>
+            <ctx.ui.Button onClick={() => accept(pasted())}>{t("preset.parse")}</ctx.ui.Button>
           </Show>
         </div>
       </ctx.ui.SettingsRow>
 
       <Show when={pending()}>
         {(p) => (
-          <ctx.ui.SettingsRow id="preset-pending" title={ctx.t("preset.summaryTitle")} description={p().value.name}>
+          <ctx.ui.SettingsRow id="preset-pending" title={t("preset.summaryTitle")} description={p().value.name}>
             <div style={{ display: "flex", "flex-direction": "column", gap: "6px", "align-items": "flex-end" }}>
               <Show when={p().warnings.length > 0}>
                 <span style={{ "font-size": "12px", opacity: 0.7 }}>
-                  {ctx.t("preset.warnings", { count: p().warnings.length })}
+                  {t("preset.warnings", { count: p().warnings.length })}
                 </span>
               </Show>
               <Show when={p().value.recommends.theme}>
@@ -130,10 +132,10 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
                   <Show when={selectedTheme() !== rec()}>
                     <div style={{ display: "flex", gap: "6px", "align-items": "center" }}>
                       <span style={{ "font-size": "12px", opacity: 0.7 }}>
-                        {ctx.t("preset.recommendsTheme", { name: rec() })}
+                        {t("preset.recommendsTheme", { name: rec() })}
                       </span>
                       <ctx.ui.Button size="small" variant="ghost" onClick={() => ctx.layout.settings("appearance")}>
-                        {ctx.t("theme.openAppearance")}
+                        {t("theme.openAppearance")}
                       </ctx.ui.Button>
                     </div>
                   </Show>
@@ -141,10 +143,10 @@ export function PresetSection(props: { preset: Preset; onChange: (patch: Partial
               </Show>
               <div style={{ display: "flex", gap: "6px" }}>
                 <ctx.ui.Button size="small" variant="ghost" onClick={() => setPending(null)}>
-                  {ctx.t("preset.cancel")}
+                  {t("preset.cancel")}
                 </ctx.ui.Button>
                 <ctx.ui.Button size="small" variant="contrast" onClick={apply}>
-                  {ctx.t("preset.apply")}
+                  {t("preset.apply")}
                 </ctx.ui.Button>
               </div>
             </div>

@@ -168,18 +168,41 @@ place, not four pages.
 
 ### Theme
 
-Five curated themes, each with a light/dark swatch pair, and a tick on the one the app
-currently has selected. A row explains the one manual step and a button calls
-`ctx.layout.settings("appearance")`. It cannot scroll to the Theme row, so the copy says
-what to look for.
+Five curated themes, each rendered as a preview card: background, surface, text, accent, and
+diff colours, at the size and proportions of a real message block. Clicking a card applies
+the theme.
+
+**Applying is one click, and it writes app state.** This is the one place the plugin writes
+to something the app owns. The app already listens for a `storage` event on its own
+`opencode-theme-id` key (its cross-window sync), and applies whatever id it finds. The
+plugin therefore does what a second window would: `localStorage.setItem` the key, then
+dispatch the same `storage` event. Without the dispatch, the write would only take effect on
+the next restart, because a document never receives its own `storage` event.
+
+If the write throws (storage blocked, opaque origin) the section reports it and falls back to
+the manual step below. It never claims success it did not achieve.
+
+The manual path stays: a row explains that a theme can also be chosen in Settings ›
+Appearance, with a button calling `ctx.layout.settings("appearance")`.
 
 Selection detection is best effort: `localStorage["opencode-theme-id"]` when readable, else
 `data-theme`/`data-color-scheme` on the root, else "unknown". Unknown shows no tick and no
-error.
+error. The tick is re-read on a `MutationObserver` of the root attributes, which the app
+rewrites on every theme switch.
 
 No custom palette editor. Five well-made themes beat five plus a colour-picker that the user
 has to make look good; and every custom palette would need contrast checking we cannot do
 well in-app.
+
+### Language
+
+The plugin's own copy has a language picker: **Follow OpenCode**, English, or Tiếng Việt.
+
+`ctx.t` follows the app's interface language, which a plugin cannot set, so the plugin
+resolves its own copy with `pickLanguage(preference, ctx.locale.locale())`. The preference
+lives in the preset, which means it travels with an exported preset and survives a restart.
+It changes only this settings page; OpenCode's own interface language stays where the app
+puts it.
 
 ### Typography
 
@@ -188,15 +211,19 @@ Two things happen here, and they have different mechanisms.
 **Finding a font.** The app gives three empty text boxes with no list, no hints, and no
 language info (constraint 6). Sơn Mài ships a catalog instead:
 
-- A curated list per role (UI / code / terminal), each entry with the font stack, a
-  Vietnamese-coverage flag, and a one-line note. Filter chips: *has Vietnamese*,
-  *monospace*, *installed-looking*.
+- A list per role (UI / code / terminal), each entry with the font stack, a
+  Vietnamese-coverage flag, and a one-line note. Filter switches: *has Vietnamese*,
+  *monospace only*, plus a search box.
+- **Installed check.** Each entry is measured against the installed fonts (a family that is
+  not installed renders at the fallback's width, so it can be told apart by measuring). An
+  entry that is not installed is labelled `not installed` and its Use button is disabled:
+  applying a missing family silently falls back, which reads as a broken feature. The
+  measured set is unknown until mount, and an unknown set counts as available so nothing is
+  hidden wrongly.
 - **Real preview.** Every entry renders the same two samples — a Vietnamese paragraph with
-  full diacritics (`Đặng Thuỳ Trâm — ắằẳẵặ ụỷỹỵ ơ ư ổ ộ`) and a code snippet. The preview
-  uses the real font stack, so if the font is not installed the fallback is what you see.
-  That is informative rather than a bug: it shows what you would actually get.
-- The "installed-looking" filter is a width-measurement heuristic, not proof; when in doubt
-  the UI says "not detected" rather than "missing".
+  full diacritics (`Đặng Thuỳ Trâm — ắằẳẵặ ụỷỹỵ ơ ư ổ ộ`) and a code snippet — in the real
+  font stack, so an installed family looks different from its neighbours.
+- The catalog is ordered so families that ship with the operating system come first.
 
 **Applying a font.** The app's settings cannot be written from a plugin (constraint 5), but
 the app applies fonts as *inline styles* on the root element, which a stylesheet rule with
@@ -289,8 +316,14 @@ typing, because blocking those would make them never appear.
 
 **Cursor.** Generated or uploaded SVGs/PNGs via `cursor`. Pointer light and trail are
 `pointer-events: none` layers driven by one `pointermove` listener coalesced through
-`requestAnimationFrame` into two custom properties. No listener while the window is blurred,
-the effect is off, or motion resolves to reduce.
+`requestAnimationFrame`.
+
+Each position is written as a `transform` on the layer element, **never** as a custom
+property on `:root`: changing a root custom property invalidates the whole style tree, which
+made the pointer feel like input lag. The light and each trail node carry `contain: strict`
+and `will-change: transform`, so moving them costs no layout and no style recalculation.
+Trail length is capped at 12. `start()` is idempotent and reuses the element it created, so
+toggling the effect cannot stack nodes.
 
 **Files.** One RPC, `sonmai.readFile({ path, maxBytes })`, returns bytes as base64 for both
 preset import and cursor upload. The window does the resizing and encoding, since it has a

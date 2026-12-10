@@ -18,12 +18,13 @@ Then open **Settings › Sơn Mài**.
 
 ## What it does
 
-One settings page with five sections, all feeding a single portable preset:
+One settings page with six sections, all feeding a single portable preset:
 
 | Section | What it controls |
 | --- | --- |
-| Theme | Five curated colour themes, registered in the app's own picker |
-| Typography | A font catalog with real previews, a Vietnamese-coverage filter, and an opt-in override for UI and code fonts, plus weight, line height, letter spacing, size scale |
+| Language | The settings page's own language: follow OpenCode, English, or Tiếng Việt |
+| Theme | Five curated colour themes as preview cards; click one to apply it |
+| Typography | A font catalog checked against your installed fonts, real previews, and an opt-in override for UI and code fonts, plus weight, line height, letter spacing, size scale |
 | Effects | Background motion, message entrance, hover, panel transitions, one intensity dial |
 | Cursor | Pointer light, generated or uploaded cursor, pointer trail |
 | Preset | Export the look to JSON, import one back |
@@ -39,17 +40,21 @@ One settings page with five sections, all feeding a single portable preset:
   adding one means editing JSON. Sơn Mài registers five finished themes into the app's own
   picker.
 
-## Two things you do by hand
+## One thing you do by hand
 
-The app owns these, and no plugin can change that:
-
-- **Choosing a theme.** Sơn Mài registers its themes and points you at Settings ›
-  Appearance. The choice is remembered.
 - **The terminal font.** UI and code fonts can be taken over by Sơn Mài with a switch. The
   terminal font cannot, because the terminal reads its setting in code rather than CSS — so
   the terminal row offers copy, not apply.
 
+Themes apply in one click. That works because the app syncs its chosen theme between windows
+through a `storage` event; Sơn Mài writes the same key and dispatches the same event, which is
+exactly what a second window would do. If the write is blocked the section says so and offers
+Settings › Appearance instead.
+
 Motion follows the app's own **Reduce motion** setting rather than duplicating it.
+
+The font catalog is checked against the fonts actually installed, so a family you do not have
+is labelled and cannot be applied — applying it would only fall back silently and look broken.
 
 ## Naming
 

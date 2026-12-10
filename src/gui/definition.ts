@@ -41,6 +41,11 @@ export const PresetSchema = Schema.Struct({
   version: Schema.Number,
   name: Schema.String,
   author: Schema.String,
+  // Required here on purpose: the host store fills a field that is missing from an older
+  // stored value with the store's `initial` (documented on `StoreDeclaration.schema`), and
+  // `parsePreset` fills it for imports. Adding the field therefore cannot wipe an existing
+  // preset. `store-compat.test.ts` pins both halves of that.
+  language: Schema.Literals(["auto", "en", "vi"]),
   recommends: Recommends,
   typography: Typography,
   effects: Effects,

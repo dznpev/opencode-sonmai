@@ -35,10 +35,13 @@ export interface PresetRecommends {
   codeFont?: string
 }
 
+export type LanguagePreference = "auto" | "en" | "vi"
+
 export interface Preset {
   version: number
   name: string
   author: string
+  language: LanguagePreference
   recommends: PresetRecommends
   typography: PresetTypography
   effects: PresetEffects
@@ -53,6 +56,7 @@ export const DEFAULT_PRESET: Preset = {
   version: CURRENT_VERSION,
   name: "Sơn Mài",
   author: "",
+  language: "auto",
   recommends: {},
   typography: {
     uiFont: null,
@@ -86,6 +90,7 @@ export type ParseResult =
 
 const BACKGROUNDS: readonly BackgroundMode[] = ["off", "aurora", "grain", "drift"]
 const SHAPES: readonly CursorShape[] = ["dot", "ring", "cross"]
+const LANGUAGES: readonly LanguagePreference[] = ["auto", "en", "vi"]
 const CURSOR_IMAGE_RE = /^data:image\/(png|svg\+xml|webp);base64,[A-Za-z0-9+/=]+$/
 
 export function isValidCursorImage(value: string | null): boolean {
@@ -238,6 +243,7 @@ export function parsePreset(raw: unknown): ParseResult {
     version,
     name: r.str(raw.name, "name", d.name),
     author: r.str(raw.author, "author", d.author),
+    language: r.oneOf(raw.language, "language", LANGUAGES, d.language),
     recommends,
     typography,
     effects,

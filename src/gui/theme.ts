@@ -6,6 +6,7 @@ import cinnabar from "./themes/cinnabar.json" with { type: "json" }
 import mist from "./themes/mist.json" with { type: "json" }
 
 export type ThemeFile = Theme
+export type { Theme }
 
 export const CURATED: readonly ThemeFile[] = [lacquer, ink, jade, cinnabar, mist] as ThemeFile[]
 

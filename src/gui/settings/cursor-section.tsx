@@ -1,5 +1,6 @@
 import { Show } from "solid-js"
 import { usePlugin } from "@opencode/plugin/gui"
+import { useTranslate } from "./use-translate.ts"
 import type { definition } from "../definition.ts"
 import type { CursorShape, Preset } from "../preset.ts"
 import { CURSOR_MAX_BYTES, isValidCursorImage } from "../preset.ts"
@@ -24,6 +25,7 @@ function drawInto(canvas: HTMLCanvasElement, image: HTMLImageElement, size: numb
 
 export function CursorSection(props: { preset: Preset; onChange: (patch: Partial<Preset>) => void }) {
   const ctx = usePlugin<typeof definition>()
+  const t = useTranslate(() => props.preset)
 
   const set = (c: Partial<Preset["cursor"]>) => {
     props.onChange({ cursor: { ...props.preset.cursor, ...c } })
@@ -31,12 +33,12 @@ export function CursorSection(props: { preset: Preset; onChange: (patch: Partial
 
   const upload = async () => {
     if (!ctx.desktop) {
-      ctx.toast.show({ title: ctx.t("preset.desktopOnly"), variant: "error" })
+      ctx.toast.show({ title: t("preset.desktopOnly"), variant: "error" })
       return
     }
     const [path] = await ctx.desktop.pick({
       extensions: ["png", "svg", "webp", "jpg"],
-      title: ctx.t("cursor.upload"),
+      title: t("cursor.upload"),
     })
     if (!path) return
 
@@ -58,7 +60,7 @@ export function CursorSection(props: { preset: Preset; onChange: (patch: Partial
       URL.revokeObjectURL(url)
 
       if (!image) {
-        ctx.toast.show({ title: ctx.t("cursor.uploadFailed"), variant: "error" })
+        ctx.toast.show({ title: t("cursor.uploadFailed"), variant: "error" })
         return
       }
 
@@ -73,13 +75,13 @@ export function CursorSection(props: { preset: Preset; onChange: (patch: Partial
       )
 
       if (!dataUri || !isValidCursorImage(dataUri)) {
-        ctx.toast.show({ title: ctx.t("cursor.tooLarge"), variant: "error" })
+        ctx.toast.show({ title: t("cursor.tooLarge"), variant: "error" })
         return
       }
 
       set({ image: dataUri })
     } catch (err) {
-      ctx.toast.show({ title: ctx.t("cursor.uploadFailed"), description: String(err), variant: "error" })
+      ctx.toast.show({ title: t("cursor.uploadFailed"), description: String(err), variant: "error" })
     }
   }
 
@@ -88,12 +90,12 @@ export function CursorSection(props: { preset: Preset; onChange: (patch: Partial
   }
 
   return (
-    <ctx.ui.SettingsSection title={ctx.t("section.cursor")}>
-      <ctx.ui.SettingsRow id="cursor-light" title={ctx.t("cursor.light")} description={ctx.t("cursor.lightNote")}>
-        <ctx.ui.Switch label={ctx.t("cursor.light")} hideLabel checked={props.preset.cursor.light} onChange={(v) => set({ light: v })} />
+    <ctx.ui.SettingsSection title={t("section.cursor")}>
+      <ctx.ui.SettingsRow id="cursor-light" title={t("cursor.light")} description={t("cursor.lightNote")}>
+        <ctx.ui.Switch label={t("cursor.light")} hideLabel checked={props.preset.cursor.light} onChange={(v) => set({ light: v })} />
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="cursor-light-size" title={ctx.t("cursor.lightSize")} description="">
+      <ctx.ui.SettingsRow id="cursor-light-size" title={t("cursor.lightSize")} description="">
         <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
           <span>{props.preset.cursor.lightSize}px</span>
           <ctx.ui.Button size="small" onClick={() => set({ lightSize: Math.max(80, props.preset.cursor.lightSize - 20) })}>
@@ -105,7 +107,7 @@ export function CursorSection(props: { preset: Preset; onChange: (patch: Partial
         </div>
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="cursor-custom" title={ctx.t("cursor.custom")} description={ctx.t("cursor.customNote")}>
+      <ctx.ui.SettingsRow id="cursor-custom" title={t("cursor.custom")} description={t("cursor.customNote")}>
         <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
           <Show when={props.preset.cursor.image}>
             <img
@@ -115,33 +117,33 @@ export function CursorSection(props: { preset: Preset; onChange: (patch: Partial
             />
           </Show>
           <ctx.ui.Button size="small" onClick={() => void upload()}>
-            {ctx.t("cursor.upload")}
+            {t("cursor.upload")}
           </ctx.ui.Button>
           <ctx.ui.Button size="small" variant="ghost" onClick={generate}>
-            {ctx.t("cursor.generate")}
+            {t("cursor.generate")}
           </ctx.ui.Button>
           <Show when={props.preset.cursor.image}>
             <ctx.ui.Button size="small" variant="ghost" onClick={() => set({ image: null })}>
-              {ctx.t("cursor.clear")}
+              {t("cursor.clear")}
             </ctx.ui.Button>
           </Show>
         </div>
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="cursor-shape" title={ctx.t("cursor.shape")} description="">
+      <ctx.ui.SettingsRow id="cursor-shape" title={t("cursor.shape")} description="">
         <ctx.ui.Select
-          label={ctx.t("cursor.shape")}
+          label={t("cursor.shape")}
           options={SHAPES.map((s) => ({ value: s.value, label: s.label }))}
           value={props.preset.cursor.shape}
           onChange={(v) => set({ shape: v })}
         />
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="cursor-trail" title={ctx.t("cursor.trail")} description={ctx.t("cursor.trailNote")}>
-        <ctx.ui.Switch label={ctx.t("cursor.trail")} hideLabel checked={props.preset.cursor.trail} onChange={(v) => set({ trail: v })} />
+      <ctx.ui.SettingsRow id="cursor-trail" title={t("cursor.trail")} description={t("cursor.trailNote")}>
+        <ctx.ui.Switch label={t("cursor.trail")} hideLabel checked={props.preset.cursor.trail} onChange={(v) => set({ trail: v })} />
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="cursor-trail-count" title={ctx.t("cursor.trailCount")} description="">
+      <ctx.ui.SettingsRow id="cursor-trail-count" title={t("cursor.trailCount")} description="">
         <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
           <span>
             {props.preset.cursor.trailCount} / {TRAIL_MAX}

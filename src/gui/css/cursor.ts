@@ -34,7 +34,6 @@ const CURSOR_TARGETS = `:root:root[data-sonmai] *:not(input):not(textarea):not([
 
 export function cursorCss(p: Preset): string {
   const c = p.cursor
-  const decls: string[] = []
   const blocks: string[] = []
 
   if (c.image !== null && isValidCursorImage(c.image)) {
@@ -45,52 +44,46 @@ export function cursorCss(p: Preset): string {
 
   if (c.light) {
     const size = Math.max(80, Math.min(400, c.lightSize))
-    decls.push(`--sonmai-pointer-size: ${size}px`)
-    decls.push(`--sonmai-pointer-x: 50vw`)
-    decls.push(`--sonmai-pointer-y: 50vh`)
+    // Positioned by transform from pointer.ts. `contain` and `will-change` keep the
+    // layer out of layout and on the compositor, so moving it costs no style recalc.
     blocks.push(`[data-sonmai-pointer] {
   position: fixed;
-  left: 0;
   top: 0;
-  width: var(--sonmai-pointer-size);
-  height: var(--sonmai-pointer-size);
-  margin-left: calc(var(--sonmai-pointer-size) / -2);
-  margin-top: calc(var(--sonmai-pointer-size) / -2);
-  translate: var(--sonmai-pointer-x) var(--sonmai-pointer-y);
+  left: 0;
+  width: ${size}px;
+  height: ${size}px;
+  margin-left: ${-size / 2}px;
+  margin-top: ${-size / 2}px;
   pointer-events: none;
-  z-index: 0;
+  contain: strict;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255,255,255,0.10) 0%, transparent 70%);
-  will-change: translate;
+  background: radial-gradient(circle, rgba(255,255,255,0.09) 0%, transparent 70%);
+  will-change: transform;
+  z-index: 0;
 }`)
   }
 
   const n = trailCount(p)
   for (let i = 0; i < n; i++) {
     const fade = Math.round((1 - i / (n + 1)) * 100) / 100
-    decls.push(`--sonmai-trail-${i}-opacity: ${fade}`)
-  }
-
-  if (n > 0) {
-    blocks.push(`[data-sonmai-pointer]::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
+    const scale = Math.round((1 - i / (n + 2)) * 100) / 100
+    blocks.push(`[data-sonmai-trail="${i}"] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
   border-radius: 9999px;
   background: currentColor;
-  opacity: var(--sonmai-trail-0-opacity);
+  opacity: ${fade};
+  scale: ${scale};
   pointer-events: none;
+  contain: strict;
+  will-change: transform;
+  z-index: 0;
 }`)
   }
 
-  if (decls.length === 0 && blocks.length === 0) return ""
-
-  const parts: string[] = []
-  if (decls.length > 0) parts.push(`:root:root {\n  ${decls.join(";\n  ")};\n}`)
-  parts.push(...blocks)
-  return parts.join("\n")
+  return blocks.join("\n")
 }

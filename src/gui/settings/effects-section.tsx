@@ -1,5 +1,6 @@
 import { createSignal, onCleanup, onMount } from "solid-js"
 import { usePlugin } from "@opencode/plugin/gui"
+import { useTranslate } from "./use-translate.ts"
 import type { definition } from "../definition.ts"
 import type { BackgroundMode, Preset } from "../preset.ts"
 import { readMotion } from "../motion.ts"
@@ -43,6 +44,7 @@ function useReducedMotion(): () => boolean {
 
 export function EffectsSection(props: { preset: Preset; onChange: (patch: Partial<Preset>) => void }) {
   const ctx = usePlugin<typeof definition>()
+  const t = useTranslate(() => props.preset)
   const reduced = useReducedMotion()
 
   const set = (e: Partial<Preset["effects"]>) => {
@@ -50,59 +52,59 @@ export function EffectsSection(props: { preset: Preset; onChange: (patch: Partia
   }
 
   return (
-    <ctx.ui.SettingsSection title={ctx.t("section.effects")}>
-      <ctx.ui.SettingsRow id="effects-motion" title={ctx.t("effects.motionTitle")} description={ctx.t("effects.motionBody")}>
+    <ctx.ui.SettingsSection title={t("section.effects")}>
+      <ctx.ui.SettingsRow id="effects-motion" title={t("effects.motionTitle")} description={t("effects.motionBody")}>
         <span style={{ "font-size": "12px", opacity: 0.7 }}>
-          {reduced() ? ctx.t("effects.reducedActive") : ctx.t("effects.motionAllowed")}
+          {reduced() ? t("effects.reducedActive") : t("effects.motionAllowed")}
         </span>
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="effects-enabled" title={ctx.t("effects.enabled")} description={ctx.t("effects.enabledNote")}>
+      <ctx.ui.SettingsRow id="effects-enabled" title={t("effects.enabled")} description={t("effects.enabledNote")}>
         <ctx.ui.Switch
-          label={ctx.t("effects.enabled")}
+          label={t("effects.enabled")}
           hideLabel
           checked={props.preset.effects.enabled}
           onChange={(v) => set({ enabled: v })}
         />
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="effects-background" title={ctx.t("effects.background")} description={ctx.t("effects.backgroundNote")}>
+      <ctx.ui.SettingsRow id="effects-background" title={t("effects.background")} description={t("effects.backgroundNote")}>
         <ctx.ui.Select
-          label={ctx.t("effects.background")}
+          label={t("effects.background")}
           options={BACKGROUNDS.map((b) => ({ value: b.value, label: b.label }))}
           value={props.preset.effects.background}
           onChange={(v) => set({ background: v })}
         />
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="effects-entrance" title={ctx.t("effects.entrance")} description={ctx.t("effects.entranceNote")}>
+      <ctx.ui.SettingsRow id="effects-entrance" title={t("effects.entrance")} description={t("effects.entranceNote")}>
         <ctx.ui.Switch
-          label={ctx.t("effects.entrance")}
+          label={t("effects.entrance")}
           hideLabel
           checked={props.preset.effects.entrance}
           onChange={(v) => set({ entrance: v })}
         />
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="effects-hover" title={ctx.t("effects.hover")} description={ctx.t("effects.hoverNote")}>
+      <ctx.ui.SettingsRow id="effects-hover" title={t("effects.hover")} description={t("effects.hoverNote")}>
         <ctx.ui.Switch
-          label={ctx.t("effects.hover")}
+          label={t("effects.hover")}
           hideLabel
           checked={props.preset.effects.hover}
           onChange={(v) => set({ hover: v })}
         />
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="effects-panel" title={ctx.t("effects.panel")} description={ctx.t("effects.panelNote")}>
+      <ctx.ui.SettingsRow id="effects-panel" title={t("effects.panel")} description={t("effects.panelNote")}>
         <ctx.ui.Switch
-          label={ctx.t("effects.panel")}
+          label={t("effects.panel")}
           hideLabel
           checked={props.preset.effects.panel}
           onChange={(v) => set({ panel: v })}
         />
       </ctx.ui.SettingsRow>
 
-      <ctx.ui.SettingsRow id="effects-intensity" title={ctx.t("effects.intensity")} description={ctx.t("effects.intensityNote")}>
+      <ctx.ui.SettingsRow id="effects-intensity" title={t("effects.intensity")} description={t("effects.intensityNote")}>
         <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
           <span>{props.preset.effects.intensity}%</span>
           <ctx.ui.Button size="small" onClick={() => set({ intensity: Math.max(0, props.preset.effects.intensity - 10) })}>

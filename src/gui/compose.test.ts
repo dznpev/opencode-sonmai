@@ -79,7 +79,7 @@ test("order is typography, then effects, then cursor", () => {
   }
   const css = composeCss(p)
   assert.ok(css.indexOf("--font-weight-regular") < css.indexOf("@keyframes"))
-  assert.ok(css.indexOf("@keyframes") < css.indexOf("--sonmai-pointer-x"))
+  assert.ok(css.indexOf("@keyframes") < css.indexOf("[data-sonmai-pointer]"))
 })
 
 test("the whole stylesheet is balanced", () => {
