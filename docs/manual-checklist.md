@@ -27,18 +27,21 @@ Run before every release. A GUI plugin has no automated harness, so this list is
 
 ## Typography
 
-- [ ] The catalog lists UI, code and terminal fonts.
-- [ ] The **Has Vietnamese** chip narrows the list; every remaining entry shows correct diacritics in its preview.
-- [ ] The **Monospace** chip narrows to code fonts.
-- [ ] Search matches both label and stack.
+- [ ] The role bar switches the catalog between UI, code and terminal; each role lists only its own fonts.
+- [ ] Every row previews the sample text in its own font, with correct Vietnamese diacritics on VI entries.
+- [ ] Editing the sample updates every row; emptying it falls back to the language's default sample.
+- [ ] The status dropdown (all / available / missing) and the language dropdown (all / VI / no VI) narrow the list and never hide an available font.
+- [ ] The search field matches both label and stack.
+- [ ] **Use for interface** on a UI font changes the interface immediately; **Stop using** (or **Clear** in the In use row) removes it.
+- [ ] A code font applies to code blocks and monospace output; terminal entries have Copy and **no** Use button.
 - [ ] **Copy** puts the stack on the clipboard and shows a toast naming Settings › General.
-- [ ] **Use** on a UI font changes the interface immediately.
-- [ ] While a UI font is applied, the "managed by Sơn Mài" note is visible.
-- [ ] Changing the UI Font in Settings › General while an override is active has no visible effect, as the note says.
-- [ ] **Hand back to app** removes the override and the app's own font returns.
-- [ ] The terminal entries have a Copy button and **no** Use button.
-- [ ] Weight, line height, letter spacing and scale each change the window and survive a restart.
+- [ ] Typing into weight, line height, letter spacing or scale applies only valid values; Enter clamps an out-of-range value and survives a restart.
+- [ ] Weight, letter spacing, line height and scale visibly change chat text, not just the settings page.
 - [ ] Setting every control back to System emits no CSS (typography block disappears).
+- [ ] A missing downloadable font shows **Download font** and **Font page**; the first download asks for consent and then applies the font.
+- [ ] After a successful download, restarting offline still shows the font applied (cache hit, no network).
+- [ ] Cancelling the consent prompt makes no request; a failed/offline download shows the error toast and the font page link still works.
+- [ ] Clearing the IndexedDB cache makes a downloaded font show as downloadable again.
 
 ## Effects
 

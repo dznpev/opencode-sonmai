@@ -27,7 +27,7 @@ Five tabs over one portable preset:
 | Tab | What it controls |
 | --- | --- |
 | Appearance (Giao diện) | Five curated colour themes as preview cards; click one to apply it |
-| Typography (Chữ) | A font catalog checked against your installed fonts, real previews, and an opt-in override for UI and code fonts, plus weight, line height, letter spacing, size scale |
+| Typography (Chữ) | UI, code and terminal roles over one catalog: installed detection, downloadable Google Fonts, an editable preview sample, status and language filters, plus weight, line height, letter spacing and size scale |
 | Effects (Hiệu ứng) | Background motion, message entrance, hover, panel transitions, one intensity dial |
 | Cursor (Con trỏ) | Pointer light, generated or uploaded cursor, pointer trail |
 | General (Chung) | The page's own language, plus preset export and import |
@@ -96,7 +96,11 @@ Restart the app, then open **Settings › Sơn Mài**. If it is not listed, chec
   write is blocked, the card says so and points at Appearance.
 - **Typography.** Overrides are CSS custom properties applied with `!important`, because the
   app writes its own font inline. Installed families are detected by measuring a sample;
-  the catalog renders real previews instead of claiming a font exists.
+  the catalog renders real previews, using the sample text you type, instead of claiming a
+  font exists. A family the system does not have can be downloaded on request: the server
+  fetches its CSS from Google Fonts, inlines the files as data URLs, and the renderer caches
+  the result in IndexedDB and injects `@font-face`. On startup a cached family is restored
+  with no network; a system copy always wins over a download.
 - **Effects.** Generated CSS keyed to the app's own data attributes, gated by the app's
   Reduce motion setting.
 - **Cursor.** One `pointermove` listener coalesced through `requestAnimationFrame`;
@@ -120,13 +124,18 @@ import shows the preset's name, warnings and theme advice before applying it.
 
 ## Privacy and safety
 
-- No network requests, telemetry, analytics, or remote presets.
+- **No background network.** The plugin makes no network request until you confirm a font
+  download; that request goes to Google Fonts and the result is cached in IndexedDB. There is
+  no telemetry, analytics, or remote preset fetching.
 - **Reads:** its own store (`plugin.opencode-sonmai.preset`), the app's
-  `opencode-theme-id`/`data-theme` to show which theme is selected, and only files you pick
-  for import or a cursor image.
+  `opencode-theme-id`/`data-theme` to show which theme is selected, only files you pick for
+  import or a cursor image, and its own IndexedDB font cache
+  (`opencode-sonmai`/`fonts`) plus the download consent flag
+  (`localStorage["opencode-sonmai:font-consent"]`).
 - **Writes:** its own store, its last settings tab (`localStorage["opencode-sonmai:tab"]`),
-  the preset file you choose to export, and app-owned `opencode-theme-id` only when you click
-  a theme card — never in the background.
+  the download consent flag after you confirm, the IndexedDB font cache, the preset file you
+  choose to export, and app-owned `opencode-theme-id` only when you click a theme card —
+  never in the background.
 - It does not patch the app bundle or edit the app's config.
 - Nothing is uploaded; cursor images stay in the local store.
 
@@ -139,6 +148,12 @@ import shows the preset's name, warnings and theme advice before applying it.
   Appearance.
 - **Font detection is a measurement, not proof.** A family can be labelled "not installed"
   when a substitute has the same metrics. The preview shows the truth.
+- **Downloaded fonts live in the app cache.** They are stored in IndexedDB, not installed on
+  the system, and are lost if the cache is cleared or the window opens in a profile that
+  blocks storage. The family then shows as downloadable again. Only the bundled catalog
+  families can be downloaded, at weights 400, 500 and 700.
+- **One family per role.** UI and code each apply a single stack, and the sample is a preview
+  only: it is not saved with the preset and is not per-element typography.
 - **Experimental API.** Theme and layout CSS targets the app's internal attributes. An app
   update can make a cosmetic part stop working; it fails to "no effect", not to a crash.
 - **One palette set.** There is no custom palette editor by design: five finished themes
@@ -152,7 +167,9 @@ import shows the preset's name, warnings and theme advice before applying it.
 | --- | --- |
 | Sơn Mài does not appear in Settings | Check the path in `opencode.json`, restart the app, and confirm the plugin is listed under Settings › Extensions › Plugins |
 | A theme card does nothing | The window blocked the storage write; pick the theme in Settings › Appearance |
-| A font is labelled "not installed" | Install the family, then reopen the tab so detection runs again |
+| A font is labelled "not installed" | Install the family, download it from the row, or reopen the tab so detection runs again |
+| A font download fails | The request goes to Google Fonts: check the connection and retry; the font page link opens the family's site |
+| A downloaded font disappeared | The IndexedDB cache was cleared or blocked; open the tab and download it again |
 | Effects do not animate | Check the master switch and the app's Reduce motion setting |
 | A settings search result does not open | Only indexed rows are listed; the page still opens on its last tab |
 | The window looks wrong after an app update | Disable the plugin under Extensions; internal selectors may have moved |
@@ -170,6 +187,13 @@ npm run dev        # vite build --watch
 Before a release, run [`docs/manual-checklist.md`](https://github.com/dznpev/opencode-sonmai/blob/master/docs/manual-checklist.md). It is the
 manual gate for a GUI plugin.
 
+Font downloads go through the `loadWebFont` RPC (`src/server/font-css.ts`). It only accepts
+the bundled Google families, weights `400`/`500`/`700`, and hosts `fonts.googleapis.com` /
+`fonts.gstatic.com`; it caps the CSS at 200 KiB, each file at 512 KiB and the whole family at
+2 MiB, then returns one CSS string with the font files inlined as data URLs. The renderer's
+`ensureWebFont` checks the IndexedDB cache first (`src/gui/settings/font-cache.ts`) and only
+calls the RPC when the user has consented.
+
 Source layout:
 
 ```text
@@ -180,6 +204,7 @@ src/gui/css/            generated stylesheets (typography, effects, cursor)
 src/gui/preset.ts       preset schema, defaults, parsing
 src/gui/themes/         the five theme JSON files
 src/server/read-file.ts RPC used for preset import and cursor upload
+src/server/font-css.ts  loadWebFont RPC: Google Fonts allowlist, caps, data URLs
 scripts/verify-bundle.mjs  post-build sanity check
 ```
 
