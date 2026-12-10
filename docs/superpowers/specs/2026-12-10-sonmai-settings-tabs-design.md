@@ -74,6 +74,36 @@ so search cannot reveal them today. They are replaced with one entry per real ro
 `cursor-shape`, `cursor-trail`, `cursor-trail-count`, `preset-export`, `preset-import`,
 `language`, plus one entry with the page id `opencode-sonmai` for the page itself.
 
+## Fix included: the language picker does nothing
+
+**Reported:** choosing English or Tiếng Việt leaves the copy following OpenCode.
+
+**Root cause, confirmed by running it:** `writePreset` in `compose.ts` copies `version`,
+`name`, `author`, `recommends`, `typography`, `effects`, `cursor` — every top-level field of
+the preset except `language`. `SettingsPage.onChange` routes every patch through
+`writePreset`, so `{ language: "vi" }` is dropped before the store sees it; the store stays
+`"auto"` and `pickLanguage` keeps resolving from `ctx.locale.locale()`.
+
+```
+writePreset(d, { language: "vi" })  -> d.language === "auto"
+writePreset(d, importedPreset)      -> d.language === "auto"   // import has the same bug
+```
+
+The picker's props are reactive (the compiled page reads `get preset()` per access), and
+`useTranslate` resolves the language when it is called, so fixing the store is enough for
+the copy to change; no extra UI plumbing is needed.
+
+**Fix:** copy `language` in `writePreset`. One line, but the regression test matters, because
+an optional field missing from a spread is invisible to the type checker.
+
+**Test:** `writePreset(draft, { language: "vi" })` changes `draft.language`; applying an
+imported preset keeps its language; a language-only patch leaves every other section alone.
+
+**Also changed:** the page's search entries currently build their titles with `ctx.t`, which
+follows the app's language. They should use `translate(pickLanguage(...))` so search results
+match the copy the rest of the page is showing. The nav label stays `ctx.t`: that is the
+host's settings nav, not the plugin's copy, and it follows the app on purpose.
+
 ## My calls
 
 - The tab label is "Chung" / "General" rather than "Setting", to avoid a tab named
