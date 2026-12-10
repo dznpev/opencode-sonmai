@@ -4,9 +4,18 @@ Run before every release. A GUI plugin has no automated harness, so this list is
 
 ## Load
 
-- [ ] **Settings › Extensions › Plugins** lists `sonmai` as loaded, not "not loaded".
-- [ ] `sonmai` shows all three parts: server, RPC, GUI.
-- [ ] Settings has a **Sơn Mài** page with five sections: Theme, Typography, Effects, Cursor, Preset.
+- [ ] **Settings › Extensions › Plugins** lists `opencode-sonmai` as loaded, not "not loaded".
+- [ ] `opencode-sonmai` shows all three parts: server, RPC, GUI.
+- [ ] Settings has a **Sơn Mài** page with five tabs: Appearance, Type, Effects, Cursor, General.
+
+## Tabs
+
+- [ ] Only the selected tab's content renders.
+- [ ] Reopening Settings returns to the last tab used.
+- [ ] A search from Settings' header for a row in another tab opens that tab and highlights the row.
+- [ ] With a narrow window, the tab row wraps and the theme cards stay inside the list.
+- [ ] Changing the language in General updates the page's copy immediately, both ways.
+- [ ] A preset exported in one language and imported in another applies its language.
 
 ## Theme
 

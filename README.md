@@ -18,16 +18,18 @@ Then open **Settings › Sơn Mài**.
 
 ## What it does
 
-One settings page with six sections, all feeding a single portable preset:
+Five tabs over one portable preset:
 
-| Section | What it controls |
+| Tab | What it controls |
 | --- | --- |
-| Language | The settings page's own language: follow OpenCode, English, or Tiếng Việt |
-| Theme | Five curated colour themes as preview cards; click one to apply it |
-| Typography | A font catalog checked against your installed fonts, real previews, and an opt-in override for UI and code fonts, plus weight, line height, letter spacing, size scale |
-| Effects | Background motion, message entrance, hover, panel transitions, one intensity dial |
-| Cursor | Pointer light, generated or uploaded cursor, pointer trail |
-| Preset | Export the look to JSON, import one back |
+| Appearance (Giao diện) | Five curated colour themes as preview cards; click one to apply it |
+| Type (Chữ) | A font catalog checked against your installed fonts, real previews, and an opt-in override for UI and code fonts, plus weight, line height, letter spacing, size scale |
+| Effects (Hiệu ứng) | Background motion, message entrance, hover, panel transitions, one intensity dial |
+| Cursor (Con trỏ) | Pointer light, generated or uploaded cursor, pointer trail |
+| General (Chung) | The page's own language, plus preset export and import |
+
+Settings' own search indexes every row: picking a result opens its tab and highlights the
+row.
 
 ## The gap it fills
 
