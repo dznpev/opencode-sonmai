@@ -70,17 +70,19 @@ export function NumberRow(props: {
   }
 
   return (
-    <div style={{ display: "flex", gap: "6px", "align-items": "center" }}>
+    <div style={{ display: "flex", gap: "6px", "align-items": "center", "flex-wrap": "wrap", width: "100%" }}>
       <ctx.ui.Button size="small" onClick={() => step(-1)}>
         −
       </ctx.ui.Button>
-      <ctx.ui.TextInput
-        label={props.label}
-        value={draft()}
-        onInput={input}
-        onSubmit={submit}
-        placeholder={formatDisplay(props.spec.fallback, props.spec)}
-      />
+      <div style={{ flex: "1 1 140px", "min-width": "0" }}>
+        <ctx.ui.TextInput
+          label={props.label}
+          value={draft()}
+          onInput={input}
+          onSubmit={submit}
+          placeholder={formatDisplay(props.spec.fallback, props.spec)}
+        />
+      </div>
       <Show when={props.unit}>{(unit) => <span style={{ "font-size": "12px", opacity: 0.7 }}>{unit()}</span>}</Show>
       <ctx.ui.Button size="small" onClick={() => step(1)}>
         +

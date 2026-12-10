@@ -24,3 +24,12 @@ test("the font page link is offered for every downloadable family, not only miss
 test("the download button is still offered only when the family is missing", () => {
   assert.equal(gateFor('t("typography.download")'), "!available && canDownload")
 })
+
+test("numeric rows use the wide-row rule so their controls do not overflow the card", () => {
+  for (const id of ["typography-weight", "typography-lineheight", "typography-spacing", "typography-scale"]) {
+    assert.ok(
+      SOURCE.includes(`wideRowCss("${id}")`),
+      `${id} must wrap its control onto its own line`,
+    )
+  }
+})

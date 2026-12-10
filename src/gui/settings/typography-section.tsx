@@ -355,6 +355,14 @@ export function TypographySection(props: { preset: Preset; onChange: (patch: Par
           </p>
         }
       >
+        <style>
+          {[
+            wideRowCss("typography-weight"),
+            wideRowCss("typography-lineheight"),
+            wideRowCss("typography-spacing"),
+            wideRowCss("typography-scale"),
+          ].join("\n")}
+        </style>
         <ctx.ui.SettingsRow id="typography-weight" title={t("typography.weight")} description={t("typography.weightRange")}>
           <NumberRow
             label={t("typography.weight")}
