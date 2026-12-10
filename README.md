@@ -1,20 +1,24 @@
 # Sơn Mài
 
-A customization suite for **OpenCode Desktop** — colour, motion, typography, and cursor feel, in one place.
+**English** · [Tiếng Việt](README.vi.md)
 
-> Status: v1 built and tested locally. Not yet published.
+A customisation suite for [OpenCode Desktop](https://opencode.ai): five curated colour
+themes, typography, motion, and cursor feel — one settings page, one portable preset.
 
-## Install
+> **Status:** pre-release `0.1.0`. Built and tested against OpenCode Desktop 2.5.0 on
+> Windows. Not published to npm yet; install from this repository.
 
-Add the package to the global `opencode.json`:
+## Why
 
-```jsonc
-{
-  "plugins": ["opencode-sonmai"],
-}
-```
+OpenCode Desktop gives you a theme picker and three free-text font fields. That leaves gaps:
 
-Then open **Settings › Sơn Mài**.
+- **Fonts are guesswork.** Type a family that is not installed and it silently falls back.
+  Nothing tells you which fonts support Vietnamese, or what a stack will look like.
+- **Themes are a picker only.** You cannot preview one before choosing it, and adding one
+  means writing JSON.
+- **Motion and pointer feel have no settings at all.**
+
+Sơn Mài fills those gaps without patching the app.
 
 ## What it does
 
@@ -31,45 +35,110 @@ Five tabs over one portable preset:
 Settings' own search indexes the rows above: picking a result opens its tab and highlights
 the row.
 
-## The gap it fills
+The five themes are **Lacquer**, **Ink**, **Jade**, **Cinnabar**, and **Mist**, each with a
+light and a dark palette. They are registered into the app's own theme picker, so they work
+anywhere a built-in theme does.
 
-- **Fonts are a guessing game.** Settings › General gives you three empty text boxes with no
-  list and no hints. Type a name that isn't installed and it silently falls back — and
-  nothing tells you which fonts actually support the language you need. Sơn Mài ships a
-  catalog with real previews (including a full-diacritic Vietnamese sample) and one-click
-  copy.
-- **Themes are a picker only.** You cannot see what a theme does before choosing it, and
-  adding one means editing JSON. Sơn Mài registers five finished themes into the app's own
-  picker.
+## Requirements
 
-## One thing you do by hand
+- **OpenCode Desktop 2.5.0.** The GUI plugin API is experimental
+  (`./gui-experimental` in this package) and can change between app releases.
+- **Node.js 24+** to build and test the plugin. Not needed to use it once installed.
 
-- **The terminal font.** UI and code fonts can be taken over by Sơn Mài with a switch. The
-  terminal font cannot, because the terminal reads its setting in code rather than CSS — so
-  the terminal row offers copy, not apply.
+Tested on Windows 11. The code avoids platform-specific APIs, but macOS and Linux are not
+verified yet.
 
-Themes apply in one click. That works because the app syncs its chosen theme between windows
-through a `storage` event; Sơn Mài writes the same key and dispatches the same event, which is
-exactly what a second window would do. If the write is blocked the section says so and offers
-Settings › Appearance instead.
+## Install
 
-Motion follows the app's own **Reduce motion** setting rather than duplicating it.
+### From npm (after the first publish)
 
-The font catalog is checked against the fonts actually installed, so a family you do not have
-is labelled and cannot be applied — applying it would only fall back silently and look broken.
+Add the plugin to the global `opencode.json`:
 
-## Naming
+```jsonc
+{
+  "plugins": ["opencode-sonmai"]
+}
+```
 
-| Thing | Value |
+### From this repository (today)
+
+Clone it, build once, then point the config at the folder:
+
+```bash
+git clone https://github.com/dznpev/opencode-sonmai.git
+cd opencode-sonmai
+npm install
+npm run build
+```
+
+```jsonc
+{
+  "plugins": ["C:/Users/you/src/opencode-sonmai"]
+}
+```
+
+Use an absolute path with forward slashes on Windows. The config lives at:
+
+| Platform | Path |
 | --- | --- |
-| Project / repo | `sonmai` |
-| npm package | `opencode-sonmai` |
-| Plugin id | `opencode-sonmai` |
-| Theme keys | `opencode-sonmai:<theme-id>` |
-| Stored keys | `plugin.opencode-sonmai.*` |
+| Windows | `%USERPROFILE%\.config\opencode\opencode.json` |
+| macOS / Linux | `~/.config/opencode/opencode.json` |
 
-The id must stay `opencode-sonmai` once published: it is baked into theme keys, so changing it
-would orphan every preset already shared.
+Restart the app, then open **Settings › Sơn Mài**. If it is not listed, check
+**Settings › Extensions › Plugins** and the [Troubleshooting](#troubleshooting) section.
+
+## How it works
+
+- **Themes.** Each theme is a normal app theme contributed by the plugin, so it appears in
+  Settings › Appearance. Clicking a card writes the app's own
+  `localStorage["opencode-theme-id"]` key and dispatches the `storage` event the app already
+  listens to for cross-window sync. That is why one click is enough, with no restart. If the
+  write is blocked, the card says so and points at Appearance.
+- **Typography.** Overrides are CSS custom properties applied with `!important`, because the
+  app writes its own font inline. Installed families are detected by measuring a sample;
+  the catalog renders real previews instead of claiming a font exists.
+- **Effects and cursor.** Generated CSS keyed to the app's own data attributes, gated by the
+  app's Reduce motion setting. The pointer layer is one `pointermove` listener coalesced
+  through `requestAnimationFrame`; positions are written as transforms so they stay on the
+  compositor.
+- **Presets.** A preset is a small JSON file validated before it is applied. Cursor images
+  are data URLs, resized and size-capped in the window.
+- **Language.** The picker changes Sơn Mài's own copy only. OpenCode's interface language
+  stays where the app puts it.
+
+## Privacy and safety
+
+- No network requests, telemetry, analytics, or remote presets.
+- The plugin reads its own store (`plugin.opencode-sonmai.preset`). It writes app-owned
+  `opencode-theme-id` only when you click a theme card, never in the background.
+- The settings page remembers its last tab in `localStorage["opencode-sonmai:tab"]`.
+- It does not patch the app bundle or touch files outside the plugin store.
+- Cursor images stay in the local store; nothing is uploaded.
+
+## Limitations
+
+- **The terminal font is copy-only.** The terminal reads its setting in code, not CSS, so
+  Sơn Mài shows you the stack to paste into Settings › General rather than pretending to
+  apply it.
+- **Theme cards depend on app storage.** If the window blocks the write, use Settings ›
+  Appearance.
+- **Font detection is a measurement, not proof.** A family can be labelled "not installed"
+  when a substitute has the same metrics. The preview shows the truth.
+- **Experimental API.** Theme and layout CSS targets the app's internal attributes. An app
+  update can make a cosmetic part stop working; it fails to "no effect", not to a crash.
+- **One palette set.** There is no custom palette editor by design: five finished themes
+  beat five plus a colour picker that needs contrast checking.
+
+## Troubleshooting
+
+| Symptom | What to try |
+| --- | --- |
+| Sơn Mài does not appear in Settings | Check the path in `opencode.json`, restart the app, and confirm the plugin is listed under Settings › Extensions › Plugins |
+| A theme card does nothing | The window blocked the storage write; pick the theme in Settings › Appearance |
+| A font is labelled "not installed" | Install the family, then reopen the tab so detection runs again |
+| Effects do not animate | Check the master switch and the app's Reduce motion setting |
+| A settings search result does not open | Only indexed rows are listed; the page still opens on its last tab |
+| The window looks wrong after an app update | Disable the plugin under Extensions; internal selectors may have moved |
 
 ## Development
 
@@ -81,15 +150,45 @@ npm run typecheck
 npm run dev        # vite build --watch
 ```
 
-Before a release, run `docs/manual-checklist.md`.
+Before a release, run [`docs/manual-checklist.md`](docs/manual-checklist.md). It is the
+manual gate for a GUI plugin.
 
-## Non-goals
+Source layout:
 
-- Not a fork of the app, not a patch of its bundle.
-- Does not restyle the terminal UI — that is `cli.json` territory.
-- No network, no telemetry, no remote preset marketplace.
+```text
+src/index.ts            server entry
+src/gui.tsx             GUI entry: theme/style contributions, pointer layer
+src/gui/settings/       settings page, tabs, and sections
+src/gui/css/            generated stylesheets (typography, effects, cursor)
+src/gui/preset.ts       preset schema, defaults, parsing
+src/gui/themes/         the five theme JSON files
+src/server/read-file.ts RPC used for preset import and cursor upload
+scripts/verify-bundle.mjs  post-build sanity check
+```
 
-## Design
+## Naming
 
-- Spec: `docs/superpowers/specs/2026-12-10-sonmai-design.md`
-- Plan: `docs/superpowers/plans/2026-12-10-sonmai-implementation.md`
+| Thing | Value |
+| --- | --- |
+| Project / repository | `opencode-sonmai` |
+| npm package | `opencode-sonmai` |
+| Plugin id | `opencode-sonmai` |
+| Theme keys | `opencode-sonmai:<theme-id>` |
+| Plugin store | `plugin.opencode-sonmai.preset` |
+| Settings tab state | `opencode-sonmai:tab` |
+| App theme key (written on click only) | `opencode-theme-id` |
+| Author | Dizeno ([@dznpev](https://github.com/dznpev)) |
+
+The plugin id must stay `opencode-sonmai` once published: it is baked into theme keys, so
+renaming it would orphan every preset already shared.
+
+## Documentation
+
+- Design: [`docs/superpowers/specs/2026-12-10-sonmai-design.md`](docs/superpowers/specs/2026-12-10-sonmai-design.md)
+- Settings tabs design: [`docs/superpowers/specs/2026-12-10-sonmai-settings-tabs-design.md`](docs/superpowers/specs/2026-12-10-sonmai-settings-tabs-design.md)
+- Implementation plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)
+- Manual test checklist: [`docs/manual-checklist.md`](docs/manual-checklist.md)
+
+## License
+
+MIT © 2026 Dizeno. See [LICENSE](LICENSE).

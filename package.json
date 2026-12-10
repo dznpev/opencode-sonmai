@@ -1,8 +1,29 @@
 {
   "name": "opencode-sonmai",
-  "version": "1.0.0",
-  "type": "module",
+  "version": "0.1.0",
+  "description": "Themes, typography, motion, cursor and shareable presets for OpenCode Desktop.",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "theme",
+    "typography",
+    "cursor",
+    "desktop"
+  ],
+  "author": "Dizeno (https://github.com/dznpev)",
   "license": "MIT",
+  "homepage": "https://github.com/dznpev/opencode-sonmai#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dznpev/opencode-sonmai.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dznpev/opencode-sonmai/issues"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "type": "module",
   "files": ["src", "dist", "!src/**/*.test.ts"],
   "exports": {
     ".": "./src/index.ts",
