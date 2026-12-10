@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { readFileSync, readdirSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import {
   ENTRY_SPECS,
@@ -14,9 +14,38 @@ import {
   searchEntries,
   storeTab,
   tabForEntry,
+  type SettingsTab,
 } from "./tabs.ts"
 import { en } from "../i18n/en.ts"
 import { vi } from "../i18n/vi.ts"
+
+/** Collects row ids from one source file, resolving `id={CONST}` through its `const`. */
+function rowIdsIn(source: string): Set<string> {
+  const ids = new Set<string>()
+  const constants = new Map<string, string>()
+  for (const m of source.matchAll(/const\s+([A-Z][A-Z0-9_]*)\s*=\s*"([^"]+)"/g)) {
+    const name = m[1]
+    const value = m[2]
+    if (name && value) constants.set(name, value)
+  }
+  for (const m of source.matchAll(/SettingsRow\s+id="([^"]+)"/g)) {
+    if (m[1]) ids.add(m[1])
+  }
+  for (const m of source.matchAll(/SettingsRow\s+id=\{([A-Z][A-Z0-9_]*)\}/g)) {
+    const value = m[1] ? constants.get(m[1]) : undefined
+    if (value) ids.add(value)
+  }
+  return ids
+}
+
+/** Which component files render each tab's rows. Independent of `tabs.ts` on purpose. */
+const SECTION_FILES: Record<SettingsTab, readonly string[]> = {
+  theme: ["theme-section.tsx"],
+  type: ["typography-section.tsx"],
+  effects: ["effects-section.tsx"],
+  cursor: ["cursor-section.tsx"],
+  general: ["language-section.tsx", "preset-section.tsx"],
+}
 
 test("every tab has a label key and at least one section", () => {
   for (const tab of TAB_IDS) {
@@ -35,46 +64,32 @@ test("every page section belongs to exactly one tab", () => {
   )
 })
 
-test("each entry maps to the tab that renders its row", () => {
+test("each entry is a row in the files of the tab it names", () => {
+  const dir = join(process.cwd(), "src/gui/settings")
+  const idsByFile = new Map<string, Set<string>>()
+  for (const files of Object.values(SECTION_FILES)) {
+    for (const file of files) idsByFile.set(file, rowIdsIn(readFileSync(join(dir, file), "utf8")))
+  }
+  const idsFor = (tab: SettingsTab) =>
+    new Set(SECTION_FILES[tab].flatMap((file) => [...(idsByFile.get(file) ?? [])]))
+
   for (const spec of ENTRY_SPECS) {
-    if (spec.id === PAGE_ENTRY_ID) {
-      assert.equal(spec.tab, null, "the page entry describes the page, not a tab")
+    if (!spec.tab) {
+      assert.equal(spec.id, PAGE_ENTRY_ID, "only the page itself may have no tab")
       continue
     }
-    assert.ok(spec.tab, `${spec.id} must name a tab`)
-    assert.equal(tabForEntry(spec.id), spec.tab)
+    assert.ok(idsFor(spec.tab).has(spec.id), `${spec.id} is not a row in the ${spec.tab} tab's source`)
+    for (const other of TAB_IDS) {
+      if (other === spec.tab) continue
+      assert.ok(!idsFor(other).has(spec.id), `${spec.id} is claimed for ${spec.tab} but is a row in ${other}`)
+    }
   }
   assert.equal(tabForEntry("does-not-exist"), null)
 })
 
-test("every entry id exists as a SettingsRow in the section sources", () => {
-  const dir = join(process.cwd(), "src/gui/settings")
-  const sources = readdirSync(dir)
-    .filter((name) => name.endsWith(".tsx"))
-    .map((name) => readFileSync(join(dir, name), "utf8"))
-
-  const rowIds = new Set<string>()
-  for (const source of sources) {
-    // A row id can be a literal or a module constant, as the theme picker's is.
-    const constants = new Map<string, string>()
-    for (const m of source.matchAll(/const\s+([A-Z][A-Z0-9_]*)\s*=\s*"([^"]+)"/g)) {
-      const name = m[1]
-      const value = m[2]
-      if (name && value) constants.set(name, value)
-    }
-    for (const m of source.matchAll(/SettingsRow\s+id="([^"]+)"/g)) {
-      if (m[1]) rowIds.add(m[1])
-    }
-    for (const m of source.matchAll(/SettingsRow\s+id=\{([A-Z][A-Z0-9_]*)\}/g)) {
-      const value = m[1] ? constants.get(m[1]) : undefined
-      if (value) rowIds.add(value)
-    }
-  }
-
-  for (const spec of ENTRY_SPECS) {
-    if (spec.id === PAGE_ENTRY_ID) continue
-    assert.ok(rowIds.has(spec.id), `no SettingsRow id="${spec.id}" backs this search entry`)
-  }
+test("the current-tab marker exists in both dictionaries", () => {
+  assert.ok("tab.current" in en)
+  assert.ok("tab.current" in vi)
 })
 
 test("every entry and tab label exists in both dictionaries", () => {

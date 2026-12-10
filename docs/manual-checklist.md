@@ -6,7 +6,7 @@ Run before every release. A GUI plugin has no automated harness, so this list is
 
 - [ ] **Settings › Extensions › Plugins** lists `opencode-sonmai` as loaded, not "not loaded".
 - [ ] `opencode-sonmai` shows all three parts: server, RPC, GUI.
-- [ ] Settings has a **Sơn Mài** page with five tabs: Appearance, Type, Effects, Cursor, General.
+- [ ] Settings has a **Sơn Mài** page with five tabs: Appearance, Typography, Effects, Cursor, General.
 
 ## Tabs
 
@@ -70,7 +70,7 @@ Run before every release. A GUI plugin has no automated harness, so this list is
 
 ## Robustness
 
-- [ ] Hand-corrupt the stored preset (set `plugin.sonmai.preset` to `null` or junk): the app still opens, with defaults.
+- [ ] Hand-corrupt the stored preset (set `plugin.opencode-sonmai.preset` to `null` or junk): the app still opens, with defaults.
 - [ ] With every effect on at intensity 100, scroll a session of 500+ messages: roughly 50 fps, no visible stutter.
 - [ ] Leave the app idle with every effect on: no animation frames, no measurable CPU.
 - [ ] Disable the plugin in **Settings › Extensions › Plugins**: the window returns to its normal look, no leftover overlay or attribute.

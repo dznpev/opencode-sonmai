@@ -14,7 +14,7 @@ tab gathers the language picker with preset import/export.
 ## Goals
 
 - A tab row above the sections: **Giao diện / Chữ / Hiệu ứng / Con trỏ / Chung**
-  (EN: Appearance / Type / Effects / Cursor / General).
+  (EN: Appearance / Typography / Effects / Cursor / General).
 - Only the selected tab's sections render.
 - Language and preset import/export live together under **Chung**.
 - The tab is remembered across opens.

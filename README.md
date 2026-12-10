@@ -23,13 +23,13 @@ Five tabs over one portable preset:
 | Tab | What it controls |
 | --- | --- |
 | Appearance (Giao diện) | Five curated colour themes as preview cards; click one to apply it |
-| Type (Chữ) | A font catalog checked against your installed fonts, real previews, and an opt-in override for UI and code fonts, plus weight, line height, letter spacing, size scale |
+| Typography (Chữ) | A font catalog checked against your installed fonts, real previews, and an opt-in override for UI and code fonts, plus weight, line height, letter spacing, size scale |
 | Effects (Hiệu ứng) | Background motion, message entrance, hover, panel transitions, one intensity dial |
 | Cursor (Con trỏ) | Pointer light, generated or uploaded cursor, pointer trail |
 | General (Chung) | The page's own language, plus preset export and import |
 
-Settings' own search indexes every row: picking a result opens its tab and highlights the
-row.
+Settings' own search indexes the rows above: picking a result opens its tab and highlights
+the row.
 
 ## The gap it fills
 
