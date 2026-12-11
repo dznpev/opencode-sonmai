@@ -1,4 +1,7 @@
 export type BackgroundMode = "off" | "aurora" | "grain" | "drift"
+export type MotionTier = "off" | "subtle" | "standard" | "expressive"
+export type EffectSpeed = "slow" | "normal" | "fast"
+export type BackgroundOpacity = "low" | "medium" | "high"
 export type CursorShape = "dot" | "ring" | "cross"
 export type FontRole = "ui" | "code" | "terminal"
 
@@ -15,6 +18,10 @@ export interface PresetEffects {
   enabled: boolean
   background: BackgroundMode
   intensity: number
+  speed: EffectSpeed
+  motionTier: MotionTier
+  backgroundOpacity: BackgroundOpacity
+  aura: boolean
   hover: boolean
   entrance: boolean
   panel: boolean
@@ -70,6 +77,10 @@ export const DEFAULT_PRESET: Preset = {
     enabled: false,
     background: "off",
     intensity: 40,
+    speed: "normal",
+    motionTier: "standard",
+    backgroundOpacity: "low",
+    aura: false,
     hover: false,
     entrance: false,
     panel: false,
@@ -89,6 +100,9 @@ export type ParseResult =
   | { ok: false; error: string }
 
 const BACKGROUNDS: readonly BackgroundMode[] = ["off", "aurora", "grain", "drift"]
+const SPEEDS: readonly EffectSpeed[] = ["slow", "normal", "fast"]
+const MOTION_TIERS: readonly MotionTier[] = ["off", "subtle", "standard", "expressive"]
+const BACKGROUND_OPACITIES: readonly BackgroundOpacity[] = ["low", "medium", "high"]
 const SHAPES: readonly CursorShape[] = ["dot", "ring", "cross"]
 const LANGUAGES: readonly LanguagePreference[] = ["auto", "en", "vi"]
 const CURSOR_IMAGE_RE = /^data:image\/(png|svg\+xml|webp);base64,[A-Za-z0-9+/=]+$/
@@ -219,6 +233,15 @@ export function parsePreset(raw: unknown): ParseResult {
     enabled: r.bool(e.enabled, "effects.enabled", d.effects.enabled),
     background: r.oneOf(e.background, "effects.background", BACKGROUNDS, d.effects.background),
     intensity: r.num(e.intensity, "effects.intensity", d.effects.intensity, 0, 100),
+    speed: r.oneOf(e.speed, "effects.speed", SPEEDS, d.effects.speed),
+    motionTier: r.oneOf(e.motionTier, "effects.motionTier", MOTION_TIERS, d.effects.motionTier),
+    backgroundOpacity: r.oneOf(
+      e.backgroundOpacity,
+      "effects.backgroundOpacity",
+      BACKGROUND_OPACITIES,
+      d.effects.backgroundOpacity,
+    ),
+    aura: r.bool(e.aura, "effects.aura", d.effects.aura),
     hover: r.bool(e.hover, "effects.hover", d.effects.hover),
     entrance: r.bool(e.entrance, "effects.entrance", d.effects.entrance),
     panel: r.bool(e.panel, "effects.panel", d.effects.panel),

@@ -42,6 +42,44 @@ test("a bad enum falls back to its default and warns", () => {
   assert.ok(r.warnings.some((w) => w.includes("effects.background")))
 })
 
+test("effects added after the original preset schema get compatible defaults", () => {
+  const r = parsePresetJson('{"version":1,"effects":{"enabled":true}}')
+  assert.equal(r.ok, true)
+  if (!r.ok) return
+  assert.equal(r.value.effects.speed, "normal")
+  assert.equal(r.value.effects.motionTier, "standard")
+  assert.equal(r.value.effects.backgroundOpacity, "low")
+  assert.equal(r.value.effects.aura, false)
+})
+
+test("invalid new effect values fall back and warn", () => {
+  const r = parsePresetJson(
+    '{"version":1,"effects":{"speed":"instant","motionTier":"cinematic","backgroundOpacity":"opaque","aura":"yes"}}',
+  )
+  assert.equal(r.ok, true)
+  if (!r.ok) return
+  assert.equal(r.value.effects.speed, "normal")
+  assert.equal(r.value.effects.motionTier, "standard")
+  assert.equal(r.value.effects.backgroundOpacity, "low")
+  assert.equal(r.value.effects.aura, false)
+  assert.ok(r.warnings.some((w) => w.includes("effects.speed")))
+  assert.ok(r.warnings.some((w) => w.includes("effects.motionTier")))
+  assert.ok(r.warnings.some((w) => w.includes("effects.backgroundOpacity")))
+  assert.ok(r.warnings.some((w) => w.includes("effects.aura")))
+})
+
+test("valid new effect values are preserved", () => {
+  const r = parsePresetJson(
+    '{"version":1,"effects":{"speed":"fast","motionTier":"expressive","backgroundOpacity":"high","aura":true}}',
+  )
+  assert.equal(r.ok, true)
+  if (!r.ok) return
+  assert.equal(r.value.effects.speed, "fast")
+  assert.equal(r.value.effects.motionTier, "expressive")
+  assert.equal(r.value.effects.backgroundOpacity, "high")
+  assert.equal(r.value.effects.aura, true)
+})
+
 test("numbers are clamped, not trusted", () => {
   const hi = parsePresetJson('{"version":1,"effects":{"intensity":900}}')
   assert.equal(hi.ok, true)
