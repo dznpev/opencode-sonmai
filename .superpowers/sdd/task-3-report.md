@@ -4,12 +4,12 @@
 
 - `src/gui/effects-runtime.ts`
   - Added `createEffectsRuntime(options)` and the `EffectsRuntime`/options/state types.
-  - Injects document/window, animation frame, timer, media-query, MutationObserver, host, selector, and query hooks for browser-independent tests.
+  - Injects document/window, animation frame, timer, media-query, MutationObserver, host, selector, and query hooks for browser-independent tests; multi-result queries use the explicit `queryAll` hook when supplied.
   - Creates and reuses one owned `[data-sonmai-background-layer]` with `pointer-events: none`; removes it during disposal or when the synced preset no longer uses a background.
   - Observes only the configured host, seeds a WeakSet cache for existing conversation messages, marks newly added messages once with `[data-sonmai-entrance]`, and removes markers on matching animation completion or a bounded fallback timeout.
-  - Adds temporary panel enter/exit markers on `data-state` transitions, replaces stale timers/listeners during rapid switching, and never reads or writes scroll position.
+  - Adds temporary panel enter/exit markers only to current nodes matching the panel selector, keeps enter/exit markers mutually exclusive, replaces stale timers/listeners during rapid switching, and never reads or writes scroll position.
   - Exposes semantic `data-sonmai-state` transitions with idempotent duplicate updates.
-  - Gates rAF on hidden/blur/reduced-motion/manual pause conditions, prevents duplicate frame scheduling, and cleans all observers, listeners, timers, frame handles, and owned DOM on dispose.
+  - Gates rAF on hidden/blur/reduced-motion/manual pause conditions, prevents duplicate frame scheduling, and cleans all observers, listeners, timers, frame handles, active markers, and runtime-owned DOM on dispose.
   - Safely degrades if the document, host, selectors, observer, or host hooks are unavailable.
 
 - `src/gui/effects-runtime.test.ts`
@@ -34,4 +34,6 @@
 
 - The runtime’s default selectors are conservative (`user-message`, `assistant-message`, and `message` component markers, plus `tabs-list`). Integrators with different host markup should pass selector/host hooks.
 - The CSS task does not yet emit panel enter/exit keyframes; runtime markers are still provided for the eventual state-transition CSS integration.
-- The controller owns only the layer it creates; an existing matching layer is reused and therefore not removed as plugin-owned during disposal.
+- The controller records layer ownership explicitly: a pre-existing matching layer is reused but never removed; only a layer created by this runtime is removed during host changes, preset changes, or disposal.
+- Syncing to a different host disconnects the old observer, clears old marker state, removes only the old runtime-owned layer, and observes the new host.
+- Panel tracking is derived from the current selector result rather than retained in an unbounded strong cache.

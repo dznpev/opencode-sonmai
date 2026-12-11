@@ -36,6 +36,7 @@ export interface EffectsRuntimeOptions {
   host?: ElementLike | (() => ElementLike | null) | string
   /** Optional selector/query hooks for hosts with a non-standard DOM. */
   select?: (root: ElementLike | DocumentLike, selector: string) => ElementLike | null
+  queryAll?: (root: ElementLike | DocumentLike, selector: string) => ElementLike[]
   selectors?: Partial<Selectors>
   conversationSelector?: string
   panelSelector?: string
@@ -107,7 +108,6 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
   const panelTimers = new Map<ElementLike, Timer>()
   const markerListeners = new Map<ElementLike, () => void>()
   const panelListeners = new Map<ElementLike, () => void>()
-  const knownPanels = new Set<ElementLike>()
   const listeners: Array<() => void> = []
   const observers: MutationObserverLike[] = []
   let layer: ElementLike | null = null
@@ -129,6 +129,13 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
   }
 
   const queryAll = (root: ElementLike | DocumentLike, selector: string): ElementLike[] => {
+    if (options.queryAll) {
+      try {
+        return options.queryAll(root, selector)
+      } catch {
+        return []
+      }
+    }
     try {
       return Array.from("querySelectorAll" in root ? root.querySelectorAll(selector) : []) as ElementLike[]
     } catch {
@@ -169,6 +176,8 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
   }
 
   const markTemporarily = (node: ElementLike, attribute: string, animation: string, map: Map<ElementLike, Timer>): void => {
+    if (attribute === PANEL_ENTER) removeMarker(node, PANEL_EXIT, panelTimers)
+    if (attribute === PANEL_EXIT) removeMarker(node, PANEL_ENTER, panelTimers)
     removeMarker(node, attribute, map)
     const listenerMap = attribute === ENTRANCE ? markerListeners : panelListeners
     try {
@@ -222,19 +231,15 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     const changedPanels = records
       .filter((record) => record.type === "attributes" && record.attributeName === "data-state")
       .map((record) => record.target as unknown as ElementLike)
-    const panels = [...new Set([...panelNodes(), ...changedPanels])]
-    for (const panel of panels) knownPanels.add(panel)
-    const active = changedPanels.find((panel) => panel.getAttribute("data-state") === "active") ?? panels.find((panel) => panel.getAttribute("data-state") === "active")
+    const currentPanels = panelNodes()
+    const actualChangedPanels = changedPanels.filter((panel) => currentPanels.includes(panel))
+    const panels = currentPanels
+    const active = actualChangedPanels.find((panel) => panel.getAttribute("data-state") === "active") ?? currentPanels.find((panel) => panel.getAttribute("data-state") === "active")
     if (!active) return
     removeTimer(panelTimers, active)
     markTemporarily(active, PANEL_ENTER, PANEL_ENTER_ANIMATION, panelTimers)
     for (const panel of panels) {
       if (panel !== active && (panel.hasAttribute(PANEL_ENTER) || panel.getAttribute("data-state") !== "active")) {
-        markTemporarily(panel, PANEL_EXIT, "sonmai-panel-exit", panelTimers)
-      }
-    }
-    for (const panel of knownPanels) {
-      if (panel !== active && panel.getAttribute("data-state") !== "active") {
         markTemporarily(panel, PANEL_EXIT, "sonmai-panel-exit", panelTimers)
       }
     }
@@ -337,11 +342,14 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     media = undefined
   }
 
+  let ownsLayer = false
+
   const ensureLayer = (): void => {
     if (!doc || !host || layer) return
     const existing = query(host, selectors.backgroundLayer)
     if (existing) {
       layer = existing
+      ownsLayer = false
       return
     }
     try {
@@ -351,6 +359,7 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
       created.setAttribute("style", "pointer-events: none;")
       host.appendChild(created as unknown as Node)
       layer = created
+      ownsLayer = true
     } catch {
       layer = null
     }
@@ -358,18 +367,31 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
 
   const removeLayer = (): void => {
     if (!layer) return
+    if (!ownsLayer) {
+      layer = null
+      return
+    }
     try {
       layer.parentElement?.removeChild(layer as unknown as Node)
     } catch {
       // The host may already have been detached.
     }
     layer = null
+    ownsLayer = false
   }
 
   const sync = (next: Preset): void => {
     if (disposed) return
     preset = next
-    host = resolveHost()
+    const nextHost = resolveHost()
+    if (nextHost !== host) {
+      for (const observer of observers) observer.disconnect()
+      observers.length = 0
+      removeLayer()
+      markerTimers.clear()
+      panelTimers.clear()
+      host = nextHost
+    }
     if (!host) {
       stopFrame()
       return
@@ -417,6 +439,11 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     for (const timer of panelTimers.values()) clearTimer(timer)
     for (const [node, listener] of markerListeners) node.removeEventListener("animationend", listener as EventListener)
     for (const [node, listener] of panelListeners) node.removeEventListener("animationend", listener as EventListener)
+    for (const node of markerListeners.keys()) node.removeAttribute(ENTRANCE)
+    for (const node of panelListeners.keys()) {
+      node.removeAttribute(PANEL_ENTER)
+      node.removeAttribute(PANEL_EXIT)
+    }
     markerTimers.clear()
     panelTimers.clear()
     markerListeners.clear()
