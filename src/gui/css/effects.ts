@@ -1,27 +1,32 @@
 import type { Preset } from "../preset.ts"
 
 const AURORA = `@keyframes sonmai-aurora {
-  from { transform: translate3d(-2%, -1%, 0) scale(1.02); opacity: calc(0.12 * var(--sonmai-intensity)); }
-  to   { transform: translate3d(2%, 1%, 0) scale(1.06); opacity: calc(0.22 * var(--sonmai-intensity)); }
-}`
-
-const GRAIN = `@keyframes sonmai-grain {
-  from { transform: translate3d(0, 0, 0); }
-  25%  { transform: translate3d(-0.6%, 0.6%, 0); }
-  50%  { transform: translate3d(0.6%, -0.6%, 0); }
-  75%  { transform: translate3d(-0.6%, -0.6%, 0); }
-  to   { transform: translate3d(0, 0, 0); }
+  from { background-position: 0% 50%; }
+  to   { background-position: 100% 50%; }
 }`
 
 const DRIFT = `@keyframes sonmai-drift {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to   { transform: translate3d(0, 1.5%, 0) scale(1.04); }
+  from { background-position: 0% 50%; }
+  to   { background-position: 100% 50%; }
 }`
 
-const BACKGROUNDS: Record<string, { frames: string; duration: string }> = {
-  aurora: { frames: AURORA, duration: "26s" },
-  grain: { frames: GRAIN, duration: "8s" },
-  drift: { frames: DRIFT, duration: "34s" },
+const SPEED_DURATION: Record<Preset["effects"]["speed"], number> = {
+  slow: 1.35,
+  normal: 1,
+  fast: 0.7,
+}
+
+const MOTION_TIER: Record<Preset["effects"]["motionTier"], number> = {
+  off: 0,
+  subtle: 0.55,
+  standard: 1,
+  expressive: 1.35,
+}
+
+const BACKGROUND_OPACITY: Record<Preset["effects"]["backgroundOpacity"], number> = {
+  low: 0.12,
+  medium: 0.2,
+  high: 0.3,
 }
 
 /** A rule the plugin emits: the target inside our root, and the declarations. */
@@ -35,49 +40,118 @@ export function effectsCss(p: Preset): string {
   const e = p.effects
   if (!e.enabled || e.intensity === 0) return ""
 
-  const anyEffect = e.background !== "off" || e.hover || e.entrance || e.panel
+  const anyEffect = e.background !== "off" || e.hover || e.entrance || e.panel || e.aura
   if (!anyEffect) return ""
 
-  const k = e.intensity / 100
-  const blocks: string[] = [`:root:root[data-sonmai] {\n  --sonmai-intensity: ${k};\n}`]
+  const intensity = e.intensity / 100
+  const tier = MOTION_TIER[e.motionTier]
+  const speed = SPEED_DURATION[e.speed]
+  const opacity = BACKGROUND_OPACITY[e.backgroundOpacity]
+  const animated = tier > 0
+  const tierValue = tier > 0 ? "var(--sonmai-motion-tier)" : "0"
+  const blocks: string[] = [
+    `:root:root[data-sonmai] {\n  --sonmai-intensity: ${intensity};\n  --sonmai-speed-duration: ${speed};\n  --sonmai-background-opacity: ${opacity};\n  --sonmai-motion-tier: ${tier};\n}`,
+  ]
   const rules: OwnRule[] = []
   const keyframes: string[] = []
 
-  const background = BACKGROUNDS[e.background]
-  if (background) {
-    keyframes.push(background.frames)
+  const addBackground = (name: string, gradient: string, frames: string, duration: string) => {
+    if (animated) keyframes.push(frames)
     rules.push({
-      // The timeline scroll container paints its own background, so animating the
-      // background gradient needs no extra element, no stacking, and no overflow change.
-      target: " [data-slot=session-timeline-scroll]",
-      body: `animation: sonmai-${e.background} ${background.duration} ease-in-out infinite alternate;`,
+      target: " [data-sonmai-background-layer]",
+      body: [
+        "position: absolute;",
+        "inset: 0;",
+        "pointer-events: none;",
+        "contain: paint;",
+        "z-index: 0;",
+        `background: ${gradient};`,
+        "background-repeat: no-repeat;",
+        "background-size: 200% 200%;",
+        `opacity: calc(var(--sonmai-background-opacity) * var(--sonmai-intensity) * ${tierValue});`,
+        animated
+          ? `animation: sonmai-${name} calc(${duration} * var(--sonmai-speed-duration)) ease-in-out infinite alternate;`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n  "),
     })
   }
 
+  if (e.background === "aurora") {
+    addBackground(
+      "aurora",
+      "radial-gradient(circle at 15% 20%, rgba(215, 175, 90, .5), transparent 48%), radial-gradient(circle at 85% 80%, rgba(80, 145, 135, .35), transparent 52%)",
+      AURORA,
+      "26s",
+    )
+  } else if (e.background === "grain") {
+    rules.push({
+      target: " [data-sonmai-background-layer]",
+      body: [
+        "position: absolute;",
+        "inset: 0;",
+        "pointer-events: none;",
+        "contain: paint;",
+        "z-index: 0;",
+        "background: repeating-radial-gradient(circle at 0 0, rgba(255,255,255,.08) 0, rgba(255,255,255,.08) 1px, transparent 1px, transparent 3px);",
+        "background-size: 4px 4px;",
+        "opacity: calc(var(--sonmai-background-opacity) * var(--sonmai-intensity) * var(--sonmai-motion-tier));",
+      ].join("\n  "),
+    })
+  } else if (e.background === "drift") {
+    addBackground(
+      "drift",
+      "linear-gradient(110deg, transparent 0%, rgba(208, 166, 83, .08) 38%, rgba(208, 166, 83, .28) 50%, rgba(208, 166, 83, .08) 62%, transparent 100%)",
+      DRIFT,
+      "34s",
+    )
+  }
+
   if (e.entrance) {
-    keyframes.push(`@keyframes sonmai-enter {
-  from { opacity: 0; transform: translate3d(0, calc(6px * var(--sonmai-intensity)), 0); }
+    if (animated) keyframes.push(`@keyframes sonmai-enter {
+  from { opacity: 0; transform: translate3d(0, calc(6px * var(--sonmai-intensity) * var(--sonmai-motion-tier)), 0); }
   to   { opacity: 1; transform: none; }
 }`)
     rules.push({
-      target: " [data-component=user-message]",
-      body: `animation: sonmai-enter calc(260ms * var(--sonmai-intensity)) cubic-bezier(.22,1,.36,1) both;`,
+      target: " [data-sonmai-entrance]",
+      body: animated
+        ? "animation: sonmai-enter calc(260ms * var(--sonmai-speed-duration)) cubic-bezier(.22,1,.36,1) both;"
+        : "",
     })
   }
 
   if (e.hover) {
     rules.push({
       target: " [data-component=session-turn]:hover",
-      body: `transition: box-shadow calc(180ms * var(--sonmai-intensity)) ease;
-  box-shadow: 0 0 calc(18px * var(--sonmai-intensity)) rgba(128,128,128,0.10);`,
+      body: [
+        "transition: transform calc(180ms * var(--sonmai-speed-duration)) ease, background-color calc(180ms * var(--sonmai-speed-duration)) ease, border-color calc(180ms * var(--sonmai-speed-duration)) ease, box-shadow calc(180ms * var(--sonmai-speed-duration)) ease;",
+        "transform: translateY(calc(-1px * var(--sonmai-intensity) * var(--sonmai-motion-tier)));",
+        "background-color: color-mix(in srgb, var(--v2-text-text-accent, currentColor) 5%, transparent);",
+        "border-color: var(--v2-text-text-accent, currentColor);",
+        "box-shadow: 0 0 calc(18px * var(--sonmai-intensity) * var(--sonmai-motion-tier)) color-mix(in srgb, var(--v2-text-text-accent, currentColor) 18%, transparent);",
+      ].join("\n  "),
     })
   }
 
   if (e.panel) {
     rules.push({
       target: " [data-slot=tabs-list]",
-      body: `transition: opacity calc(140ms * var(--sonmai-intensity)) ease;`,
+      body: "transition: opacity calc(140ms * var(--sonmai-speed-duration)) ease, background-color calc(140ms * var(--sonmai-speed-duration)) ease;",
     })
+    rules.push({
+      target: " [data-slot=tabs-list][data-state=active]",
+      body: "opacity: calc(.9 + (.1 * var(--sonmai-motion-tier)));",
+    })
+  }
+
+  if (e.aura) {
+    for (const state of ["active", "streaming"]) {
+      rules.push({
+        target: ` [data-component=session-turn][data-state=${state}]`,
+        body: "box-shadow: 0 0 calc(24px * var(--sonmai-intensity) * var(--sonmai-motion-tier)) color-mix(in srgb, var(--v2-text-text-accent, currentColor) 24%, transparent);",
+      })
+    }
   }
 
   blocks.push(...keyframes)
@@ -86,10 +160,8 @@ export function effectsCss(p: Preset): string {
     blocks.push(`:root:root[data-sonmai]${rule.target} {\n  ${rule.body}\n}`)
   }
 
-  // Reduce motion comes from the cascade, not from JavaScript: the app resolves its own
-  // System/On/Off setting onto `:root[data-motion]`, so this neutraliser follows it with
-  // no observer and no stale state. It names only our own targets, so the app's spinners
-  // and feedback animations keep running.
+  // Reduce motion comes from the cascade, not from JavaScript. Name only our own
+  // targets so the app's spinners and feedback animations continue to run.
   if (rules.length > 0) {
     const reduced = rules.map((r) => `:root[data-motion=reduce][data-sonmai]${r.target}`).join(",\n")
     blocks.push(`${reduced} {\n  animation: none !important;\n  transition: none !important;\n}`)
