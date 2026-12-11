@@ -2,6 +2,7 @@ import { readFile, stat } from "node:fs/promises"
 import { Plugin } from "@opencode/plugin"
 import { Sonmai } from "./rpc.ts"
 import { checkReadFile, type ReadFileInput } from "./server/read-file.ts"
+import { FontLoadError, loadWebFontCss } from "./server/font-css.ts"
 
 export default Plugin.define({
   id: "opencode-sonmai",
@@ -35,6 +36,24 @@ export default Plugin.define({
 
         const buf = await readFile(check.path)
         return { dataBase64: buf.toString("base64"), bytes: buf.byteLength }
+      },
+      loadWebFont: async (input, context) => {
+        const { family, weights } = input as { family: string; weights: number[] }
+        try {
+          return await loadWebFontCss({ family, weights }, fetch)
+        } catch (error) {
+          if (error instanceof FontLoadError) {
+            if (error.code === "not_allowed") {
+              return context.error("not_allowed", error.message, { family })
+            }
+            if (error.code === "too_large") {
+              return context.error("too_large", error.message, { bytes: error.bytes ?? 0 })
+            }
+            return context.error("network", error.message, { message: error.message })
+          }
+          const message = error instanceof Error ? error.message : String(error)
+          return context.error("network", "Could not download that font", { message })
+        }
       },
     })
   },

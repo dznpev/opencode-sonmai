@@ -27,7 +27,7 @@ Năm tab trên cùng một preset:
 | Tab | Điều khiển |
 | --- | --- |
 | Giao diện | Năm theme màu dưới dạng thẻ xem trước; bấm một thẻ là áp dụng |
-| Chữ | Danh mục font đối chiếu với font đã cài, xem trước bằng font thật, bật/tắt ghi đè cho font UI và font code, kèm độ đậm, giãn dòng, giãn chữ, tỉ lệ cỡ chữ |
+| Chữ | Ba vai trò UI, code và terminal trên một danh mục: nhận diện font đã cài, tải font Google khi cần, ô mẫu xem trước tự sửa được, lọc theo trạng thái và ngôn ngữ, kèm độ đậm, giãn dòng, giãn chữ, tỉ lệ cỡ chữ |
 | Hiệu ứng | Nền chuyển động, hiệu ứng xuất hiện tin nhắn, phản hồi rê chuột, chuyển panel, một núm cường độ chung |
 | Con trỏ | Đèn theo con trỏ, con trỏ tự tạo hoặc tải lên, vệt con trỏ |
 | Chung | Ngôn ngữ của riêng trang cài đặt, xuất và nhập preset |
@@ -95,7 +95,10 @@ Khởi động lại app, rồi mở **Settings › Sơn Mài**. Nếu không th
   bấm là đủ, không cần khởi động lại. Nếu bị chặn ghi, thẻ báo rõ và chỉ sang Appearance.
 - **Kiểu chữ.** Ghi đè bằng CSS custom property kèm `!important`, vì app tự set font bằng
   inline style. Font đã cài được nhận diện bằng cách đo mẫu chữ; danh mục hiển thị preview
-  thật thay vì khẳng định font có sẵn.
+  thật bằng chính đoạn mẫu bạn gõ, thay vì khẳng định font có sẵn. Font hệ thống không có
+  thì có thể tải khi bạn yêu cầu: server lấy CSS từ Google Fonts, nhúng file thành data URL,
+  renderer cache vào IndexedDB rồi inject `@font-face`. Lúc khởi động, font đã cache được
+  khôi phục mà không cần mạng; font hệ thống luôn thắng bản tải về.
 - **Hiệu ứng.** CSS sinh ra bám theo data attribute của app, và tự tắt theo thiết lập Reduce
   motion của app.
 - **Con trỏ.** Một listener `pointermove`, gộp qua `requestAnimationFrame`; vị trí ghi bằng
@@ -119,13 +122,17 @@ Import hiện tên preset, cảnh báo và gợi ý theme trước khi áp dụn
 
 ## Quyền riêng tư và an toàn
 
-- Không gọi mạng, không telemetry, không analytics, không tải preset từ xa.
+- **Không có mạng ngầm.** Plugin không gọi mạng cho tới khi bạn xác nhận tải một font; lần
+  gọi đó đi tới Google Fonts và kết quả được cache trong IndexedDB. Không telemetry, không
+  analytics, không tải preset từ xa.
 - **Đọc:** store của chính nó (`plugin.opencode-sonmai.preset`), các key
-  `opencode-theme-id`/`data-theme` của app để hiển thị theme đang chọn, và chỉ những file
-  bạn chọn để import hoặc làm ảnh con trỏ.
-- **Ghi:** store của chính nó, tab cài đặt cuối (`localStorage["opencode-sonmai:tab"]`),
-  file preset bạn chọn để export, và key `opencode-theme-id` của app chỉ khi bạn bấm một thẻ
-  theme — không bao giờ ghi ngầm.
+  `opencode-theme-id`/`data-theme` của app để hiển thị theme đang chọn, chỉ những file bạn
+  chọn để import hoặc làm ảnh con trỏ, cùng cache font IndexedDB của chính nó
+  (`opencode-sonmai`/`fonts`) và cờ đồng ý tải font
+  (`localStorage["opencode-sonmai:font-consent"]`).
+- **Ghi:** store của chính nó, tab cài đặt cuối (`localStorage["opencode-sonmai:tab"]`), cờ
+  đồng ý tải font sau khi bạn xác nhận, cache font IndexedDB, file preset bạn chọn để export,
+  và key `opencode-theme-id` của app chỉ khi bạn bấm một thẻ theme — không bao giờ ghi ngầm.
 - Không patch bundle của app, không sửa config của app.
 - Không upload đi đâu; ảnh con trỏ nằm trong store cục bộ.
 
@@ -137,6 +144,11 @@ Import hiện tên preset, cảnh báo và gợi ý theme trước khi áp dụn
   Settings › Appearance.
 - **Nhận diện font là phép đo, không phải bằng chứng.** Một font có thể bị gắn nhãn "chưa
   cài" khi font thay thế có cùng số đo. Preview mới là thứ đáng tin.
+- **Font tải về nằm trong cache của app.** Chúng được lưu trong IndexedDB, không cài vào hệ
+  thống, và mất khi cache bị xoá hoặc cửa sổ chạy trong profile chặn storage. Khi đó font
+  lại hiện nút tải. Chỉ tải được các font trong danh mục, ở độ đậm 400, 500 và 700.
+- **Mỗi vai trò một font.** UI và code mỗi bên áp một stack, và ô mẫu chỉ để xem trước:
+  không được lưu vào preset và không phải typography theo từng thành phần.
 - **API còn thử nghiệm.** CSS theme và bố cục bám vào thuộc tính nội bộ của app. Bản app mới
   có thể làm một phần hiển thị ngừng chạy; khi đó nó "không có tác dụng", không crash.
 - **Không có bảng màu tuỳ ý.** Cố ý: năm theme hoàn chỉnh tốt hơn năm theme cộng một
@@ -150,7 +162,9 @@ Import hiện tên preset, cảnh báo và gợi ý theme trước khi áp dụn
 | --- | --- |
 | Không thấy Sơn Mài trong Settings | Kiểm tra đường dẫn trong `opencode.json`, khởi động lại app, và xem Settings › Extensions › Plugins |
 | Bấm thẻ theme không đổi | Cửa sổ chặn ghi storage; chọn theme trong Settings › Appearance |
-| Font bị gắn "chưa cài" | Cài font rồi mở lại tab để chạy lại nhận diện |
+| Font bị gắn "chưa cài" | Cài font, tải ngay trên dòng đó, hoặc mở lại tab để chạy lại nhận diện |
+| Tải font thất bại | Yêu cầu đi tới Google Fonts: kiểm tra kết nối rồi thử lại; link trang font mở site của hãng |
+| Font đã tải biến mất | Cache IndexedDB bị xoá hoặc bị chặn; mở tab và tải lại |
 | Hiệu ứng không chạy | Kiểm tra công tắc tổng và thiết lập Reduce motion của app |
 | Kết quả search không mở đúng | Chỉ các dòng được index mới có trong search; trang vẫn mở ở tab cuối |
 | App trông lạ sau khi cập nhật | Tắt plugin trong Extensions; selector nội bộ có thể đã đổi |
@@ -168,6 +182,12 @@ npm run dev        # vite build --watch
 Trước mỗi lần release, chạy [`docs/manual-checklist.md`](https://github.com/dznpev/opencode-sonmai/blob/master/docs/manual-checklist.md). Đây là
 cổng kiểm tra tay cho một GUI plugin.
 
+Font tải về đi qua RPC `loadWebFont` (`src/server/font-css.ts`). Nó chỉ nhận các font Google
+có trong danh mục, độ đậm `400`/`500`/`700`, và host `fonts.googleapis.com` /
+`fonts.gstatic.com`; giới hạn CSS 200 KiB, mỗi file 512 KiB và cả họ font 2 MiB, rồi trả về
+một chuỗi CSS với file font nhúng dạng data URL. Phía renderer, `ensureWebFont` kiểm tra cache
+IndexedDB trước (`src/gui/settings/font-cache.ts`) và chỉ gọi RPC khi người dùng đã đồng ý.
+
 Cấu trúc mã nguồn:
 
 ```text
@@ -178,6 +198,7 @@ src/gui/css/            stylesheet sinh ra (typography, effects, cursor)
 src/gui/preset.ts       schema, mặc định và parser của preset
 src/gui/themes/         năm file JSON theme
 src/server/read-file.ts RPC dùng cho import preset và upload con trỏ
+src/server/font-css.ts  RPC loadWebFont: allowlist Google Fonts, giới hạn, data URL
 scripts/verify-bundle.mjs  kiểm tra sau build
 ```
 

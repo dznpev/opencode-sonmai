@@ -1,12 +1,45 @@
-import { createMemo, createSignal, For, onMount, Show } from "solid-js"
+import { createSignal, For, onMount, Show } from "solid-js"
 import { usePlugin } from "@opencode/plugin/gui"
-import { useTranslate } from "./use-translate.ts"
 import type { definition } from "../definition.ts"
-import type { FontRole, Preset } from "../preset.ts"
-import { CODE_SAMPLE, FONTS, VI_SAMPLE, filterFonts, type FontEntry, type FontFilter } from "../fonts.ts"
+import type { Preset } from "../preset.ts"
+import {
+  FONTS,
+  defaultSample,
+  downloadable,
+  filterFonts,
+  fontsForRole,
+  type FontEntry,
+  type FontFilter,
+  type FontRole,
+} from "../fonts.ts"
 import { detectInstalled } from "../font-detect.ts"
+import { pickLanguage } from "../language.ts"
+import { useTranslate } from "./use-translate.ts"
+import { NumberRow } from "./number-row.tsx"
+import { RoleBar } from "./role-bar.tsx"
+import { LETTER_SPACING_SPEC, LINE_HEIGHT_SPEC, SCALE_SPEC, WEIGHT_SPEC } from "./number-field.ts"
+import { openFontCache } from "./font-cache.ts"
+import {
+  ensureWebFont,
+  injectFontStyle,
+  readConsent,
+  writeConsent,
+  type FontStorage,
+} from "./font-loader.ts"
+import { wideRowCss } from "./wide-row.ts"
+import { Sonmai } from "../../rpc.ts"
 
-const NONE: FontFilter = { vietnamese: false, mono: false, query: "" }
+const BADGE = {
+  "font-size": "10px",
+  "line-height": "16px",
+  padding: "0 5px",
+  "border-radius": "4px",
+  border: "1px solid rgba(128,128,128,0.35)",
+  color: "var(--v2-text-text-muted)",
+  "white-space": "nowrap",
+} as const
+
+const BADGE_ACCENT = { ...BADGE, color: "var(--v2-text-text-accent)", "border-color": "currentColor" } as const
 
 /** Measures a sample with the canvas, which is how a family's presence is detected. */
 function makeMeasure(): (css: string) => number {
@@ -19,11 +52,42 @@ function makeMeasure(): (css: string) => number {
   }
 }
 
+function safeStorage(): FontStorage | null {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
 export function TypographySection(props: { preset: Preset; onChange: (patch: Partial<Preset>) => void }) {
   const ctx = usePlugin<typeof definition>()
   const t = useTranslate(() => props.preset)
-  const [filter, setFilter] = createSignal<FontFilter>(NONE)
+  const storage = safeStorage()
+  const cache = openFontCache(typeof indexedDB === "undefined" ? undefined : indexedDB)
+
+  const [role, setRole] = createSignal<FontRole>("ui")
+  const [query, setQuery] = createSignal("")
+  const [status, setStatus] = createSignal<FontFilter["status"]>("all")
+  const [languageFilter, setLanguageFilter] = createSignal<FontFilter["language"]>("all")
   const [installed, setInstalled] = createSignal<Set<string> | null>(null)
+  const [downloaded, setDownloaded] = createSignal<Set<string>>(new Set())
+  const [busy, setBusy] = createSignal<string | null>(null)
+  const [sample, setSample] = createSignal("")
+
+  const language = () => pickLanguage(props.preset.language, ctx.locale.locale())
+  const defaultText = () => defaultSample(language())
+  const sampleText = () => (sample().length > 0 ? sample() : defaultText())
+
+  const isAvailable = (entry: FontEntry) =>
+    downloaded().has(entry.id) || (installed()?.has(entry.id) ?? true)
+
+  const visible = () =>
+    filterFonts(
+      fontsForRole(role()),
+      { status: status(), language: languageFilter(), query: query() },
+      isAvailable,
+    )
 
   onMount(() => {
     try {
@@ -31,198 +95,313 @@ export function TypographySection(props: { preset: Preset; onChange: (patch: Par
     } catch {
       setInstalled(null)
     }
+
+    void (async () => {
+      const found = new Set<string>()
+      await Promise.all(
+        FONTS.filter(downloadable).map(async (entry) => {
+          if (!downloadable(entry)) return
+          const cached = await cache.get(entry.googleFamily, entry.weights)
+          if (!cached) return
+          injectFontStyle(document, entry.googleFamily, cached.css)
+          found.add(entry.id)
+        }),
+      )
+      if (found.size > 0) setDownloaded(found)
+    })()
   })
 
-  const visible = (role: FontRole) => filterFonts(FONTS.filter((f) => f.role === role), filter())
-
-  // An unknown set (detection failed) counts as available, so nothing is hidden wrongly.
-  const isInstalled = (entry: FontEntry) => installed()?.has(entry.id) ?? true
-
-  const uiOn = () => props.preset.typography.uiFont !== null
-  const codeOn = () => props.preset.typography.codeFont !== null
-
-  const isApplied = (role: FontRole, stack: string) => {
-    if (role === "ui") return props.preset.typography.uiFont === stack
-    if (role === "code") return props.preset.typography.codeFont === stack
-    return false
+  const patch = (next: Partial<Preset["typography"]>) => {
+    props.onChange({ typography: { ...props.preset.typography, ...next } })
   }
+
+  const release = (kind: "ui" | "code") => {
+    const next = { ...props.preset.typography }
+    if (kind === "ui") next.uiFont = null
+    else next.codeFont = null
+    props.onChange({ typography: next })
+  }
+
+  const use = (entry: FontEntry) => {
+    if (entry.role === "ui") patch({ uiFont: entry.stack })
+    else if (entry.role === "code") patch({ codeFont: entry.stack })
+  }
+
+  const applied = (entry: FontEntry) => {
+    const stack = entry.role === "ui" ? props.preset.typography.uiFont : props.preset.typography.codeFont
+    return stack === entry.stack
+  }
+
+  const stateBadge = (entry: FontEntry) => {
+    if (applied(entry)) return t("typography.current")
+    if (downloaded().has(entry.id)) return t("typography.downloaded")
+    if (installed()?.has(entry.id)) return t("typography.installed")
+    return isAvailable(entry) ? "" : t("typography.missing")
+  }
+
+  const labelForStack = (stack: string | null) => {
+    if (!stack) return ""
+    const entry = FONTS.find((candidate) => candidate.stack === stack)
+    if (entry) return entry.label
+    return stack.split(",")[0]?.trim().replace(/^["']|["']$/g, "") ?? stack
+  }
+
+  const currentDescription = () =>
+    props.preset.typography.uiFont === null && props.preset.typography.codeFont === null
+      ? t("typography.currentNone")
+      : ""
 
   const copy = async (entry: FontEntry) => {
     await ctx.system.copy(entry.stack)
     ctx.toast.show({ title: t("typography.copied"), variant: "success" })
   }
 
-  const use = (role: "ui" | "code", entry: FontEntry) => {
-    if (!isInstalled(entry)) {
-      ctx.toast.show({ title: t("typography.notInstalledTitle"), description: t("typography.notInstalledBody"), variant: "error" })
-      return
+  const openPage = (entry: FontEntry) => {
+    if (!entry.pageUrl) return
+    const opened = ctx.links.open({ href: entry.pageUrl })
+    if (!opened) window.open(entry.pageUrl, "_blank", "noopener")
+  }
+
+  const download = async (entry: FontEntry) => {
+    if (!downloadable(entry)) return
+
+    if (!readConsent(storage)) {
+      const ok = await ctx.dialogs.confirm({
+        title: t("typography.downloadTitle"),
+        description: t("typography.downloadBody", { name: entry.label }),
+        confirm: t("typography.downloadConfirm"),
+        cancel: t("preset.cancel"),
+      })
+      if (!ok) return
+      writeConsent(storage)
     }
-    const next = { ...props.preset.typography }
-    if (role === "ui") next.uiFont = entry.stack
-    else next.codeFont = entry.stack
-    props.onChange({ typography: next })
+
+    setBusy(entry.id)
+    try {
+      await ensureWebFont(entry, {
+        cache,
+        document,
+        request: async (family, weights) =>
+          (await ctx.client.rpc(Sonmai).loadWebFont({ family, weights })) as { css: string; bytes: number },
+      })
+      setDownloaded((previous) => new Set(previous).add(entry.id))
+      ctx.toast.show({ title: t("typography.downloaded"), description: entry.label, variant: "success" })
+    } catch {
+      ctx.toast.show({
+        title: t("typography.downloadFailedTitle"),
+        description: t("typography.downloadFailedBody"),
+        variant: "error",
+      })
+    } finally {
+      setBusy(null)
+    }
   }
 
-  const release = (role: "ui" | "code") => {
-    const next = { ...props.preset.typography }
-    if (role === "ui") next.uiFont = null
-    else next.codeFont = null
-    props.onChange({ typography: next })
-  }
+  const renderRow = (entry: FontEntry) => {
+    const isApplied = applied(entry)
+    const available = isAvailable(entry)
+    const canDownload = downloadable(entry)
+    const state = stateBadge(entry)
 
-  const num = (field: "weight" | "lineHeight" | "letterSpacing", value: number | null) => {
-    props.onChange({ typography: { ...props.preset.typography, [field]: value } })
-  }
-
-  const Row = (p: { entry: FontEntry; role: FontRole }) => (
-    <ctx.ui.SettingsRow id={`font-${p.entry.id}`} title={p.entry.label} description={p.entry.note}>
-      <div style={{ display: "flex", "flex-direction": "column", gap: "6px", "align-items": "flex-end" }}>
-        <div style={{ "font-family": p.entry.stack, "font-size": "13px", "white-space": "nowrap" }}>{VI_SAMPLE}</div>
-        <div style={{ "font-family": p.entry.stack, "font-size": "12px", opacity: 0.8, "white-space": "nowrap" }}>
-          {CODE_SAMPLE}
-        </div>
-        <div style={{ display: "flex", gap: "6px", "align-items": "center" }}>
-          <span style={{ "font-size": "11px", opacity: isInstalled(p.entry) ? 0.6 : 0.9 }}>
-            {p.entry.vietnamese ? "VI" : "—"}
-            {isInstalled(p.entry) ? "" : ` · ${t("typography.notInstalled")}`}
+    return (
+      <ctx.ui.SettingsRow
+        id={`font-${entry.id}`}
+        title={
+          <span style={{ display: "inline-flex", "align-items": "center", gap: "6px", "flex-wrap": "wrap" }}>
+            {entry.label}
+            {entry.vietnamese ? <span style={BADGE_ACCENT}>VI</span> : null}
+            {state.length > 0 ? <span style={isApplied ? BADGE_ACCENT : BADGE}>{state}</span> : null}
           </span>
-          <ctx.ui.Button size="small" onClick={() => void copy(p.entry)}>
-            {t("typography.copy")}
-          </ctx.ui.Button>
-          <Show when={p.role !== "terminal"}>
+        }
+        description={
+          <span
+            style={{
+              "font-family": entry.stack,
+              "font-size": "15px",
+              "line-height": "1.5",
+              "white-space": "nowrap",
+              overflow: "hidden",
+              "text-overflow": "ellipsis",
+            }}
+          >
+            {sampleText()}
+          </span>
+        }
+      >
+        <div style={{ display: "flex", gap: "6px", "align-items": "center", "flex-wrap": "wrap" }}>
+          <Show when={entry.role !== "terminal" && available}>
             <ctx.ui.Button
               size="small"
-              disabled={!isInstalled(p.entry)}
-              variant={isApplied(p.role, p.entry.stack) ? "contrast" : "neutral"}
-              onClick={() => use(p.role === "ui" ? "ui" : "code", p.entry)}
+              variant={isApplied ? "ghost" : "neutral"}
+              onClick={() => (isApplied ? release(entry.role === "ui" ? "ui" : "code") : use(entry))}
             >
-              {t("typography.use")}
+              {isApplied
+                ? t("typography.releaseRole")
+                : entry.role === "ui"
+                  ? t("typography.useUi")
+                  : t("typography.useCode")}
             </ctx.ui.Button>
           </Show>
+          <Show when={!available && canDownload}>
+            <ctx.ui.Button size="small" disabled={busy() === entry.id} onClick={() => void download(entry)}>
+              {busy() === entry.id ? t("typography.downloading") : t("typography.download")}
+            </ctx.ui.Button>
+          </Show>
+          <Show when={canDownload}>
+            <ctx.ui.Button size="small" variant="ghost" onClick={() => openPage(entry)}>
+              {t("typography.fontPage")} ↗
+            </ctx.ui.Button>
+          </Show>
+          <ctx.ui.Button size="small" variant="ghost" onClick={() => void copy(entry)}>
+            {t("typography.copy")}
+          </ctx.ui.Button>
         </div>
-      </div>
-    </ctx.ui.SettingsRow>
-  )
+      </ctx.ui.SettingsRow>
+    )
+  }
 
   return (
-    <ctx.ui.SettingsSection title={t("section.typography")}>
-      <ctx.ui.SettingsRow id="typography-filters" title={t("typography.filters")} description={t("typography.filtersNote")}>
-        {/* Stacked, not inline: the search box is 220px and overflowed a single row. */}
-        <div style={{ display: "flex", "flex-direction": "column", gap: "8px", "align-items": "flex-end" }}>
-          <label style={{ display: "flex", gap: "8px", "align-items": "center", "font-size": "12px" }}>
-            <ctx.ui.Switch
-              label={t("typography.vietnamese")}
-              checked={filter().vietnamese}
-              onChange={(v) => setFilter({ ...filter(), vietnamese: v })}
+    <>
+      <ctx.ui.SettingsSection title={t("section.typography")}>
+        <style>{wideRowCss("typography-sample") + "\n" + wideRowCss("typography-filters")}</style>
+
+        <ctx.ui.SettingsRow id="typography-roles" title={t("typography.roles")}>
+          <RoleBar value={role()} onChange={setRole} label={t("typography.roles")} t={t} />
+        </ctx.ui.SettingsRow>
+
+        <ctx.ui.SettingsRow id="typography-current" title={t("typography.current")} description={currentDescription()}>
+          <div style={{ display: "flex", "flex-direction": "column", gap: "8px", "align-items": "flex-end" }}>
+            <Show when={props.preset.typography.uiFont}>
+              {(stack) => (
+                <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
+                  <span style={{ opacity: 0.7 }}>{t("typography.currentUi")}</span>
+                  <span>{labelForStack(stack())}</span>
+                  <ctx.ui.Button size="small" variant="ghost" onClick={() => release("ui")}>
+                    {t("typography.release")}
+                  </ctx.ui.Button>
+                </div>
+              )}
+            </Show>
+            <Show when={props.preset.typography.codeFont}>
+              {(stack) => (
+                <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
+                  <span style={{ opacity: 0.7 }}>{t("typography.currentCode")}</span>
+                  <span>{labelForStack(stack())}</span>
+                  <ctx.ui.Button size="small" variant="ghost" onClick={() => release("code")}>
+                    {t("typography.release")}
+                  </ctx.ui.Button>
+                </div>
+              )}
+            </Show>
+          </div>
+        </ctx.ui.SettingsRow>
+
+        <ctx.ui.SettingsRow id="typography-sample" title={t("typography.sample")} description={t("typography.sampleNote")}>
+          <div style={{ display: "flex", gap: "8px", "align-items": "center", width: "100%" }}>
+            <div style={{ flex: "1", "min-width": "0" }}>
+              <ctx.ui.TextInput
+                label={t("typography.sample")}
+                value={sampleText()}
+                onInput={(value) => setSample(value)}
+              />
+            </div>
+            <ctx.ui.Button size="small" variant="ghost" onClick={() => setSample("")}>
+              {t("typography.sampleReset")}
+            </ctx.ui.Button>
+          </div>
+        </ctx.ui.SettingsRow>
+
+        <ctx.ui.SettingsRow id="typography-filters" title={t("typography.filters")} description={t("typography.filtersNote")}>
+          <div style={{ display: "flex", gap: "8px", "align-items": "center", "flex-wrap": "wrap", width: "100%" }}>
+            <div style={{ flex: "1 1 180px", "min-width": "0" }}>
+              <ctx.ui.TextInput
+                label={t("typography.search")}
+                value={query()}
+                onInput={(value) => setQuery(value)}
+                placeholder={t("typography.searchPlaceholder")}
+              />
+            </div>
+            <ctx.ui.Select
+              label={t("typography.status")}
+              value={status()}
+              options={[
+                { value: "all", label: t("typography.status.all") },
+                { value: "available", label: t("typography.status.available") },
+                { value: "missing", label: t("typography.status.missing") },
+              ]}
+              onChange={(value) => setStatus(value as FontFilter["status"])}
             />
-            {t("typography.vietnamese")}
-          </label>
-          <label style={{ display: "flex", gap: "8px", "align-items": "center", "font-size": "12px" }}>
-            <ctx.ui.Switch
-              label={t("typography.mono")}
-              checked={filter().mono}
-              onChange={(v) => setFilter({ ...filter(), mono: v })}
+            <ctx.ui.Select
+              label={t("typography.languageFilter")}
+              value={languageFilter()}
+              options={[
+                { value: "all", label: t("typography.languageFilter.all") },
+                { value: "vi", label: t("typography.languageFilter.vi") },
+                { value: "no-vi", label: t("typography.languageFilter.noVi") },
+              ]}
+              onChange={(value) => setLanguageFilter(value as FontFilter["language"])}
             />
-            {t("typography.mono")}
-          </label>
-          <ctx.ui.TextInput
-            label={t("typography.search")}
-            value={filter().query}
-            onInput={(value) => setFilter({ ...filter(), query: value })}
-            placeholder={t("typography.searchPlaceholder")}
+          </div>
+        </ctx.ui.SettingsRow>
+
+        <For each={visible()}>{(entry) => renderRow(entry)}</For>
+      </ctx.ui.SettingsSection>
+
+      <ctx.ui.SettingsSection
+        title={t("typography.numeric")}
+        footer={
+          <p style={{ margin: 0, color: "var(--v2-text-text-faint)", "font-size": "12px", "line-height": "1.5" }}>
+            {t("typography.scopeNote")}
+          </p>
+        }
+      >
+        <style>
+          {[
+            wideRowCss("typography-weight"),
+            wideRowCss("typography-lineheight"),
+            wideRowCss("typography-spacing"),
+            wideRowCss("typography-scale"),
+          ].join("\n")}
+        </style>
+        <ctx.ui.SettingsRow id="typography-weight" title={t("typography.weight")} description={t("typography.weightRange")}>
+          <NumberRow
+            label={t("typography.weight")}
+            value={props.preset.typography.weight}
+            spec={WEIGHT_SPEC}
+            onChange={(value) => patch({ weight: value })}
+            systemLabel={t("typography.system")}
           />
-        </div>
-      </ctx.ui.SettingsRow>
-
-      <For each={visible("ui")}>{(entry) => <Row entry={entry} role="ui" />}</For>
-      <For each={visible("code")}>{(entry) => <Row entry={entry} role="code" />}</For>
-      <For each={visible("terminal")}>{(entry) => <Row entry={entry} role="terminal" />}</For>
-
-      <ctx.ui.SettingsRow id="typography-manage" title={t("typography.manage")} description={t("typography.managingNote")}>
-        <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
-          <Show when={uiOn()}>
-            <ctx.ui.Button size="small" variant="ghost" onClick={() => release("ui")}>
-              {t("typography.releaseUi")}
-            </ctx.ui.Button>
-          </Show>
-          <Show when={codeOn()}>
-            <ctx.ui.Button size="small" variant="ghost" onClick={() => release("code")}>
-              {t("typography.releaseCode")}
-            </ctx.ui.Button>
-          </Show>
-          <Show when={!uiOn() && !codeOn()}>
-            <span style={{ "font-size": "12px", opacity: 0.6 }}>{t("typography.noneManaged")}</span>
-          </Show>
-        </div>
-      </ctx.ui.SettingsRow>
-
-      <ctx.ui.SettingsRow id="typography-weight" title={t("typography.weight")} description={t("typography.weightNote")}>
-        <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
-          <ctx.ui.Button size="small" variant="ghost" onClick={() => num("weight", null)}>
-            {t("typography.system")}
-          </ctx.ui.Button>
-          <span>{props.preset.typography.weight ?? "—"}</span>
-          <ctx.ui.Button size="small" onClick={() => num("weight", Math.max(100, (props.preset.typography.weight ?? 440) - 10))}>−</ctx.ui.Button>
-          <ctx.ui.Button size="small" onClick={() => num("weight", Math.min(900, (props.preset.typography.weight ?? 440) + 10))}>+</ctx.ui.Button>
-        </div>
-      </ctx.ui.SettingsRow>
-
-      <ctx.ui.SettingsRow id="typography-lineheight" title={t("typography.lineHeight")} description="">
-        <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
-          <ctx.ui.Button size="small" variant="ghost" onClick={() => num("lineHeight", null)}>
-            {t("typography.system")}
-          </ctx.ui.Button>
-          <span>{props.preset.typography.lineHeight ?? "—"}</span>
-          <ctx.ui.Button size="small" onClick={() => num("lineHeight", Math.max(1, Math.round(((props.preset.typography.lineHeight ?? 1.5) - 0.05) * 100) / 100))}>−</ctx.ui.Button>
-          <ctx.ui.Button size="small" onClick={() => num("lineHeight", Math.min(3, Math.round(((props.preset.typography.lineHeight ?? 1.5) + 0.05) * 100) / 100))}>+</ctx.ui.Button>
-        </div>
-      </ctx.ui.SettingsRow>
-
-      <ctx.ui.SettingsRow id="typography-spacing" title={t("typography.letterSpacing")} description="">
-        <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
-          <ctx.ui.Button size="small" variant="ghost" onClick={() => num("letterSpacing", null)}>
-            {t("typography.system")}
-          </ctx.ui.Button>
-          <span>{props.preset.typography.letterSpacing ?? "—"}</span>
-          <ctx.ui.Button size="small" onClick={() => num("letterSpacing", Math.max(-0.1, Math.round(((props.preset.typography.letterSpacing ?? 0) - 0.005) * 1000) / 1000))}>−</ctx.ui.Button>
-          <ctx.ui.Button size="small" onClick={() => num("letterSpacing", Math.min(0.1, Math.round(((props.preset.typography.letterSpacing ?? 0) + 0.005) * 1000) / 1000))}>+</ctx.ui.Button>
-        </div>
-      </ctx.ui.SettingsRow>
-
-      <ctx.ui.SettingsRow id="typography-scale" title={t("typography.scale")} description={t("typography.scaleNote")}>
-        <div style={{ display: "flex", gap: "8px", "align-items": "center" }}>
-          <span>{props.preset.typography.scale.toFixed(2)}</span>
-          <ctx.ui.Button
-            size="small"
-            onClick={() =>
-              props.onChange({
-                typography: {
-                  ...props.preset.typography,
-                  scale: Math.max(0.85, Math.round((props.preset.typography.scale - 0.05) * 100) / 100),
-                },
-              })
-            }
-          >
-            −
-          </ctx.ui.Button>
-          <ctx.ui.Button
-            size="small"
-            onClick={() =>
-              props.onChange({
-                typography: {
-                  ...props.preset.typography,
-                  scale: Math.min(1.3, Math.round((props.preset.typography.scale + 0.05) * 100) / 100),
-                },
-              })
-            }
-          >
-            +
-          </ctx.ui.Button>
-          <ctx.ui.Button size="small" variant="ghost" onClick={() => props.onChange({ typography: { ...props.preset.typography, scale: 1 } })}>
-            1.00
-          </ctx.ui.Button>
-        </div>
-      </ctx.ui.SettingsRow>
-    </ctx.ui.SettingsSection>
+        </ctx.ui.SettingsRow>
+        <ctx.ui.SettingsRow id="typography-lineheight" title={t("typography.lineHeight")} description={t("typography.lineHeightRange")}>
+          <NumberRow
+            label={t("typography.lineHeight")}
+            value={props.preset.typography.lineHeight}
+            spec={LINE_HEIGHT_SPEC}
+            onChange={(value) => patch({ lineHeight: value })}
+            systemLabel={t("typography.system")}
+          />
+        </ctx.ui.SettingsRow>
+        <ctx.ui.SettingsRow id="typography-spacing" title={t("typography.letterSpacing")} description={t("typography.letterSpacingRange")}>
+          <NumberRow
+            label={t("typography.letterSpacing")}
+            value={props.preset.typography.letterSpacing}
+            spec={LETTER_SPACING_SPEC}
+            onChange={(value) => patch({ letterSpacing: value })}
+            systemLabel={t("typography.system")}
+            unit="em"
+          />
+        </ctx.ui.SettingsRow>
+        <ctx.ui.SettingsRow id="typography-scale" title={t("typography.scale")} description={t("typography.scaleRange")}>
+          <NumberRow
+            label={t("typography.scale")}
+            value={props.preset.typography.scale}
+            spec={SCALE_SPEC}
+            onChange={(value) => patch({ scale: value ?? 1 })}
+            systemLabel={t("typography.system")}
+            unit="%"
+          />
+        </ctx.ui.SettingsRow>
+      </ctx.ui.SettingsSection>
+    </>
   )
 }

@@ -39,6 +39,17 @@ export function typographyCss(p: Preset): string {
     decls.push(`--font-size-x-large: ${px(BASE_SIZES.xLarge * t.scale)}`)
   }
 
-  if (decls.length === 0) return ""
-  return `:root:root {\n  ${decls.join(";\n  ")};\n}`
+  // The app's own chat text uses fixed sizes and weights, so the reading surface is set
+  // explicitly. `1em` resolves against the parent's size, so the scale needs no hardcoded
+  // 13px; `strong`/`b` keep their own bold token.
+  const reading: string[] = []
+  if (t.weight !== null) reading.push("font-weight: var(--font-weight-regular)")
+  if (t.letterSpacing !== null) reading.push("letter-spacing: var(--letter-spacing-normal)")
+  if (t.lineHeight !== null) reading.push("line-height: var(--line-height-base)")
+  if (t.scale !== 1) reading.push(`font-size: calc(1em * ${Math.round(t.scale * 100) / 100})`)
+
+  const blocks: string[] = []
+  if (decls.length > 0) blocks.push(`:root:root {\n  ${decls.join(";\n  ")};\n}`)
+  if (reading.length > 0) blocks.push(`[data-component="markdown"] {\n  ${reading.join(";\n  ")};\n}`)
+  return blocks.join("\n\n")
 }
