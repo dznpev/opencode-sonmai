@@ -277,7 +277,9 @@ test("panel transitions replace stale markers without touching scrollTop", () =>
   Object.defineProperty(scroll, "scrollTop", { get: () => scrollTop, set: (value) => { scrollTop = value } })
   scroll.setAttribute("data-slot", "session-timeline-scroll")
   f.document.body.appendChild(scroll)
-  runtime.sync(preset({ panel: true }))
+  runtime.dispose()
+  const bodyRuntime = createEffectsRuntime({ ...f.options, host: f.document.body as unknown as EffectsRuntimeOptions["host"] })
+  bodyRuntime.sync(preset({ panel: true }))
   const observer = FakeMutationObserver.instances.at(-1)
   panelA.setAttribute("data-state", "inactive")
   panelB.setAttribute("data-state", "active")
@@ -297,7 +299,7 @@ test("panel transitions replace stale markers without touching scrollTop", () =>
   assert.equal(panelA.hasAttribute("data-sonmai-panel-exit"), false)
   assert.equal(panelB.hasAttribute("data-sonmai-panel-exit"), true)
   assert.equal(panelB.hasAttribute("data-sonmai-panel-enter"), false)
-  runtime.dispose()
+  bodyRuntime.dispose()
 })
 
 test("dispose removes active markers, listeners, timers, and observers", () => {
@@ -435,21 +437,54 @@ test("host resync cleans old-host marker timers, listeners, and attributes", () 
   runtime.dispose()
 })
 
-test("state changes are idempotent and environmental pauses gate rAF", () => {
+test("state changes are idempotent and dispose removes the semantic state marker", () => {
   const f = fixture()
   const runtime = createEffectsRuntime(f.options)
   runtime.setState("running")
   runtime.setState("running")
   assert.equal(f.document.documentElement.getAttribute("data-sonmai-state"), "running")
-  runtime.sync(preset({ background: "aurora" }))
-  assert.equal(f.frameCount(), 1)
-  f.window.emit("blur")
-  f.flushFrames()
-  runtime.resume()
-  assert.equal(f.frameCount(), 0)
-  f.window.emit("focus")
-  runtime.resume()
-  assert.equal(f.frameCount(), 1)
   runtime.dispose()
+  assert.equal(f.document.documentElement.hasAttribute("data-sonmai-state"), false)
+})
+
+test("inactive presets do not install observers or frames and clean active runtime state", () => {
+  const f = fixture()
+  const runtime = createEffectsRuntime(f.options)
+  runtime.sync(preset({ background: "aurora", entrance: true, panel: true }))
+  assert.equal(FakeMutationObserver.instances.length, 1)
+  runtime.sync(preset({ enabled: false, background: "off", entrance: false, panel: false }))
+  assert.equal(FakeMutationObserver.instances.at(-1)?.disconnected, true)
   assert.equal(f.frameCount(), 0)
+  runtime.sync(preset({ enabled: true, background: "off", entrance: false, panel: false }))
+  assert.equal(FakeMutationObserver.instances.length, 1)
+  runtime.dispose()
+})
+
+test("background-only presets use no mutation observer or animation frame loop", () => {
+  const f = fixture()
+  const runtime = createEffectsRuntime(f.options)
+  runtime.sync(preset({ background: "aurora", entrance: false, panel: false }))
+  assert.equal(FakeMutationObserver.instances.length, 0)
+  assert.equal(f.frameCount(), 0)
+  runtime.sync(preset({ background: "off", entrance: false, panel: false }))
+  assert.equal(f.document.body.querySelector("[data-sonmai-background-layer]"), null)
+  runtime.dispose()
+})
+
+test("host resolver failures degrade to no host without leaking the old host", () => {
+  const f = fixture()
+  const host = new FakeElement()
+  f.document.body.appendChild(host)
+  let fail = false
+  const runtime = createEffectsRuntime({ ...f.options, host: (() => {
+    if (fail) throw new Error("host unavailable")
+    return host
+  }) as unknown as EffectsRuntimeOptions["host"] })
+  runtime.sync(preset({ background: "aurora", entrance: true }))
+  const observer = FakeMutationObserver.instances.at(-1)
+  fail = true
+  runtime.sync(preset({ background: "off", entrance: false }))
+  assert.equal(observer?.disconnected, true)
+  assert.equal(host.querySelector("[data-sonmai-background-layer]"), null)
+  runtime.dispose()
 })

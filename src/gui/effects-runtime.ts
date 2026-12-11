@@ -7,8 +7,7 @@ type ElementLike = Pick<HTMLElement, "appendChild" | "removeChild" | "setAttribu
   parentElement?: ElementLike | null
   matches?: (selector: string) => boolean
 }
-type DocumentLike = Pick<Document, "createElement" | "documentElement" | "body" | "querySelector" | "querySelectorAll" | "addEventListener" | "removeEventListener"> & { hidden?: boolean }
-type WindowLike = Pick<Window, "addEventListener" | "removeEventListener" | "matchMedia">
+type DocumentLike = Pick<Document, "createElement" | "documentElement" | "body" | "querySelector" | "querySelectorAll">
 type Timer = ReturnType<typeof globalThis.setTimeout>
 type MutationRecordLike = Pick<MutationRecord, "addedNodes" | "target" | "type" | "attributeName">
 type MutationObserverLike = {
@@ -25,7 +24,9 @@ type Selectors = {
 
 export interface EffectsRuntimeOptions {
   document?: DocumentLike
-  window?: WindowLike
+  /** Retained for API compatibility; runtime effects are CSS/event driven and do not use a frame loop. */
+  window?: Pick<Window, "matchMedia">
+  /** Retained for API compatibility; no animation frame loop is installed. */
   raf?: (callback: FrameRequestCallback) => number
   cancelRaf?: (id: number) => void
   now?: () => number
@@ -51,11 +52,13 @@ export interface EffectsRuntime {
   dispose(): void
 }
 
+const DEFAULT_HOST_SELECTOR = "[data-slot=session-timeline-scroll]"
 const DEFAULT_SELECTORS: Selectors = {
   conversation: "[data-component=user-message], [data-component=assistant-message], [data-component=message]",
   panel: "[data-slot=tabs-list]",
   backgroundLayer: "[data-sonmai-background-layer]",
 }
+const BACKGROUND_HOST = "data-sonmai-background-host"
 const ENTRANCE = "data-sonmai-entrance"
 const PANEL_ENTER = "data-sonmai-panel-enter"
 const PANEL_EXIT = "data-sonmai-panel-exit"
@@ -63,23 +66,11 @@ const ENTRANCE_ANIMATION = "sonmai-enter"
 const PANEL_ENTER_ANIMATION = "sonmai-panel-enter"
 const MARKER_TIMEOUT = 700
 
-function defaultRaf(callback: FrameRequestCallback): number {
-  return typeof requestAnimationFrame === "function" ? requestAnimationFrame(callback) : 0
-}
-
-function defaultCancelRaf(id: number): void {
-  if (typeof cancelAnimationFrame === "function" && id !== 0) cancelAnimationFrame(id)
-}
-
 export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): EffectsRuntime {
   const doc = options.document ?? (typeof document === "undefined" ? undefined : document)
-  const win = options.window ?? (typeof window === "undefined" ? undefined : window)
-  const raf = options.raf ?? defaultRaf
-  const cancelRaf = options.cancelRaf ?? defaultCancelRaf
-  const now = options.now ?? (() => Date.now())
+  const Observer = options.MutationObserver ?? (typeof MutationObserver === "undefined" ? undefined : MutationObserver)
   const setTimer = options.setTimeout ?? ((handler, timeout) => globalThis.setTimeout(handler, timeout))
   const clearTimer = options.clearTimeout ?? ((timer) => globalThis.clearTimeout(timer))
-  const Observer = options.MutationObserver ?? (typeof MutationObserver === "undefined" ? undefined : MutationObserver)
   const selectors: Selectors = {
     ...DEFAULT_SELECTORS,
     ...(options.selectors ?? {}),
@@ -91,17 +82,16 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
   let state: EffectsRuntimeState = "idle"
   let preset: Preset | null = null
   let disposed = false
-  let rafId: number | null = null
-  const pauseReasons = new Set<EffectsPauseReason>()
   const seenMessages = new WeakSet<object>()
   const markerTimers = new Map<ElementLike, Timer>()
   const panelTimers = new Map<ElementLike, Timer>()
-  const markerListeners = new Map<ElementLike, () => void>()
-  const panelListeners = new Map<ElementLike, () => void>()
-  const listeners: Array<() => void> = []
+  const markerListeners = new Map<ElementLike, EventListener>()
+  const panelListeners = new Map<ElementLike, EventListener>()
   const observers: MutationObserverLike[] = []
   let layer: ElementLike | null = null
+  let ownsLayer = false
   let host: ElementLike | null = null
+  let ownsHostMarker = false
 
   const query = (root: ElementLike | DocumentLike, selector: string): ElementLike | null => {
     if (options.select) {
@@ -112,7 +102,7 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
       }
     }
     try {
-      return ("querySelector" in root ? root.querySelector(selector) : null) as ElementLike | null
+      return root.querySelector(selector) as ElementLike | null
     } catch {
       return null
     }
@@ -127,7 +117,7 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
       }
     }
     try {
-      return Array.from("querySelectorAll" in root ? root.querySelectorAll(selector) : []) as ElementLike[]
+      return Array.from(root.querySelectorAll(selector)) as ElementLike[]
     } catch {
       return []
     }
@@ -135,11 +125,15 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
 
   const resolveHost = (): ElementLike | null => {
     if (!doc) return null
-    const configured = options.host
-    if (typeof configured === "function") return configured()
-    if (typeof configured === "string") return query(doc, configured)
-    if (configured) return configured
-    return doc.body ?? doc.documentElement ?? null
+    try {
+      const configured = options.host
+      if (typeof configured === "function") return configured()
+      if (typeof configured === "string") return query(doc, configured)
+      if (configured) return configured
+      return query(doc, DEFAULT_HOST_SELECTOR) ?? doc.body ?? doc.documentElement ?? null
+    } catch {
+      return null
+    }
   }
 
   const removeTimer = (map: Map<ElementLike, Timer>, node: ElementLike): void => {
@@ -155,7 +149,7 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     const listenerMap = attribute === ENTRANCE ? markerListeners : panelListeners
     const listener = listenerMap.get(node)
     if (listener) {
-      node.removeEventListener("animationend", listener as EventListener)
+      node.removeEventListener("animationend", listener)
       listenerMap.delete(node)
     }
     try {
@@ -169,11 +163,11 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     for (const timer of markerTimers.values()) clearTimer(timer)
     for (const timer of panelTimers.values()) clearTimer(timer)
     for (const [node, listener] of markerListeners) {
-      node.removeEventListener("animationend", listener as EventListener)
+      node.removeEventListener("animationend", listener)
       node.removeAttribute(ENTRANCE)
     }
     for (const [node, listener] of panelListeners) {
-      node.removeEventListener("animationend", listener as EventListener)
+      node.removeEventListener("animationend", listener)
       node.removeAttribute(PANEL_ENTER)
       node.removeAttribute(PANEL_EXIT)
     }
@@ -190,14 +184,13 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     const listenerMap = attribute === ENTRANCE ? markerListeners : panelListeners
     try {
       node.setAttribute(attribute, "")
-      const onAnimationEnd = (event: Event): void => {
+      const onAnimationEnd: EventListener = (event) => {
         const name = (event as AnimationEvent).animationName
         if (!name || name === animation) removeMarker(node, attribute, map)
       }
-      listenerMap.set(node, onAnimationEnd as unknown as () => void)
-      node.addEventListener("animationend", onAnimationEnd as EventListener)
-      const timer = setTimer(() => removeMarker(node, attribute, map), MARKER_TIMEOUT)
-      map.set(node, timer)
+      listenerMap.set(node, onAnimationEnd)
+      node.addEventListener("animationend", onAnimationEnd)
+      map.set(node, setTimer(() => removeMarker(node, attribute, map), MARKER_TIMEOUT))
     } catch {
       // Marker hooks are best-effort when the host has no mutable DOM.
     }
@@ -234,18 +227,21 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
 
   const updatePanels = (records: MutationRecordLike[]): void => {
     if (!preset?.effects.panel) return
-    const changed = records.some((record) => record.type === "attributes" && record.attributeName === "data-state")
-    if (!changed) return
     const changedPanels = records
       .filter((record) => record.type === "attributes" && record.attributeName === "data-state")
       .map((record) => record.target as unknown as ElementLike)
     const currentPanels = panelNodes()
-    const actualChangedPanels = changedPanels.filter((panel) => currentPanels.includes(panel))
+    const actualChangedPanels = changedPanels.filter((panel) => currentPanels.includes(panel) || (() => {
+      try {
+        return typeof panel.matches === "function" && panel.matches(selectors.panel)
+      } catch {
+        return false
+      }
+    })())
     if (actualChangedPanels.length === 0) return
-    const panels = currentPanels
-    const active = actualChangedPanels.find((panel) => panel.getAttribute("data-state") === "active") ?? currentPanels.find((panel) => panel.getAttribute("data-state") === "active")
+    const panels = currentPanels.length > 0 ? currentPanels : actualChangedPanels
+    const active = actualChangedPanels.find((panel) => panel.getAttribute("data-state") === "active") ?? panels.find((panel) => panel.getAttribute("data-state") === "active")
     if (!active) return
-    removeTimer(panelTimers, active)
     markTemporarily(active, PANEL_ENTER, PANEL_ENTER_ANIMATION, panelTimers)
     for (const panel of panels) {
       if (panel !== active && (panel.hasAttribute(PANEL_ENTER) || panel.getAttribute("data-state") !== "active")) {
@@ -260,17 +256,22 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     updatePanels(records)
   }
 
+  const disconnectObservers = (): void => {
+    for (const observer of observers) observer.disconnect()
+    observers.length = 0
+  }
+
   const observe = (): void => {
-    if (!host || !Observer) return
+    if (!host || !Observer || !preset?.effects.enabled || preset.effects.intensity <= 0) return
+    if (!preset.effects.entrance && !preset.effects.panel) return
     try {
       for (const node of queryAll(host, selectors.conversation)) seenMessages.add(node as object)
-      for (const node of queryAll(host, selectors.panel)) seenMessages.add(node as object)
       const observer = new Observer(onMutations)
       observer.observe(host as unknown as Node, {
         subtree: true,
         childList: true,
-        attributes: true,
-        attributeFilter: ["data-state"],
+        attributes: preset.effects.panel,
+        ...(preset.effects.panel ? { attributeFilter: ["data-state"] } : {}),
       })
       observers.push(observer)
     } catch {
@@ -278,115 +279,54 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     }
   }
 
-  const reducedMotion = (): boolean => {
-    if (doc?.documentElement.getAttribute("data-motion") === "reduce") return true
-    if (doc?.documentElement.getAttribute("data-motion") === "full") return false
-    try {
-      return win?.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
-    } catch {
-      return true
-    }
-  }
-
-  const blocked = (): boolean => pauseReasons.size > 0 || Boolean(doc?.hidden) || reducedMotion()
-
-  const stopFrame = (): void => {
-    if (rafId !== null) {
-      cancelRaf(rafId)
-      rafId = null
-    }
-  }
-
-  const frame = (time: number): void => {
-    rafId = null
-    if (disposed || blocked() || !preset?.effects.enabled || preset.effects.motionTier === "off") return
-    void (time || now())
-    rafId = raf(frame)
-  }
-
-  const startFrame = (): void => {
-    if (disposed || rafId !== null || blocked() || !preset?.effects.enabled || preset.effects.motionTier === "off") return
-    rafId = raf(frame)
-  }
-
-  const onVisibility = (): void => {
-    if (doc?.hidden) pause("hidden")
-    else {
-      pauseReasons.delete("hidden")
-      startFrame()
-    }
-  }
-  const onBlur = (): void => pause("blur")
-  const onFocus = (): void => {
-    pauseReasons.delete("blur")
-    startFrame()
-  }
-  const onReducedMotionChange = (event: MediaQueryListEvent): void => {
-    if (event.matches) pause("reduced-motion")
-    else {
-      pauseReasons.delete("reduced-motion")
-      startFrame()
-    }
-  }
-
-  const addListener = <T extends { addEventListener: (type: string, listener: EventListener) => void; removeEventListener: (type: string, listener: EventListener) => void }>(target: T | undefined, type: string, listener: EventListener): void => {
-    if (!target) return
-    try {
-      target.addEventListener(type, listener)
-      listeners.push(() => target.removeEventListener(type, listener))
-    } catch {
-      // Optional host/window hooks are not required to implement event targets.
-    }
-  }
-
-  if (doc) addListener(doc, "visibilitychange", onVisibility as EventListener)
-  addListener(win, "blur", onBlur as EventListener)
-  addListener(win, "focus", onFocus as EventListener)
-  let media: MediaQueryList | undefined
-  try {
-    media = win?.matchMedia?.("(prefers-reduced-motion: reduce)")
-    media?.addEventListener("change", onReducedMotionChange)
-    if (media) listeners.push(() => media?.removeEventListener("change", onReducedMotionChange))
-  } catch {
-    media = undefined
-  }
-
-  let ownsLayer = false
-
   const ensureLayer = (): void => {
     if (!doc || !host || layer) return
     const existing = query(host, selectors.backgroundLayer)
     if (existing) {
       layer = existing
       ownsLayer = false
-      return
+    } else {
+      try {
+        const created = doc.createElement("div") as unknown as ElementLike
+        created.setAttribute("data-sonmai-background-layer", "")
+        created.setAttribute("aria-hidden", "true")
+        created.setAttribute("style", "pointer-events: none;")
+        host.appendChild(created as unknown as Node)
+        layer = created
+        ownsLayer = true
+      } catch {
+        layer = null
+        ownsLayer = false
+      }
     }
-    try {
-      const created = doc.createElement("div") as unknown as ElementLike
-      created.setAttribute("data-sonmai-background-layer", "")
-      created.setAttribute("aria-hidden", "true")
-      created.setAttribute("style", "pointer-events: none;")
-      host.appendChild(created as unknown as Node)
-      layer = created
-      ownsLayer = true
-    } catch {
-      layer = null
+    if (!host.hasAttribute(BACKGROUND_HOST)) {
+      try {
+        host.setAttribute(BACKGROUND_HOST, "")
+        ownsHostMarker = true
+      } catch {
+        ownsHostMarker = false
+      }
     }
   }
 
   const removeLayer = (): void => {
-    if (!layer) return
-    if (!ownsLayer) {
-      layer = null
-      return
-    }
-    try {
-      layer.parentElement?.removeChild(layer as unknown as Node)
-    } catch {
-      // The host may already have been detached.
+    if (layer && ownsLayer) {
+      try {
+        layer.parentElement?.removeChild(layer as unknown as Node)
+      } catch {
+        // The host may already have been detached.
+      }
     }
     layer = null
     ownsLayer = false
+    if (host && ownsHostMarker) {
+      try {
+        host.removeAttribute(BACKGROUND_HOST)
+      } catch {
+        // Host cleanup is best effort.
+      }
+    }
+    ownsHostMarker = false
   }
 
   const sync = (next: Preset): void => {
@@ -394,22 +334,23 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     preset = next
     const nextHost = resolveHost()
     if (nextHost !== host) {
-      for (const observer of observers) observer.disconnect()
-      observers.length = 0
+      disconnectObservers()
       cleanupMarkerState()
       removeLayer()
       host = nextHost
     }
-    if (!host) {
-      stopFrame()
-      return
+
+    const active = next.effects.enabled && next.effects.intensity > 0
+    const needsObserver = active && (next.effects.entrance || next.effects.panel)
+    if (!host || !active || !needsObserver) {
+      disconnectObservers()
+      cleanupMarkerState()
+    } else if (observers.length === 0) {
+      observe()
     }
-    const shouldHaveLayer = next.effects.enabled && next.effects.background !== "off" && next.effects.intensity > 0
-    if (shouldHaveLayer) ensureLayer()
+
+    if (host && active && next.effects.background !== "off") ensureLayer()
     else removeLayer()
-    if (observers.length === 0) observe()
-    if (next.effects.enabled && next.effects.motionTier !== "off") startFrame()
-    else stopFrame()
   }
 
   const setState = (next: EffectsRuntimeState): void => {
@@ -422,29 +363,25 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     }
   }
 
-  const pause = (reason: EffectsPauseReason): void => {
-    if (disposed) return
-    pauseReasons.add(reason)
-    stopFrame()
+  const pause = (_reason: EffectsPauseReason): void => {
+    // CSS animations and event-driven markers do not require a frame pause gate.
   }
 
   const resume = (): void => {
-    if (disposed) return
-    // Visibility, focus, and reduced-motion gates are owned by their matching
-    // environment events; resume only releases an explicit/manual pause.
-    pauseReasons.delete("manual")
-    if (!blocked()) startFrame()
+    // CSS animations and event-driven markers resume through the cascade/DOM events.
   }
 
   const dispose = (): void => {
     if (disposed) return
     disposed = true
-    stopFrame()
-    for (const observer of observers) observer.disconnect()
-    observers.length = 0
-    for (const unlisten of listeners) unlisten()
+    disconnectObservers()
     cleanupMarkerState()
     removeLayer()
+    try {
+      doc?.documentElement.removeAttribute("data-sonmai-state")
+    } catch {
+      // State cleanup is best effort when the host document is partial.
+    }
     preset = null
     host = null
   }

@@ -43,6 +43,9 @@ test("aurora uses a gradient on the owned background layer", () => {
   assert.match(css, /@keyframes sonmai-aurora/)
   assert.match(css, /radial-gradient/)
   assert.match(css, /\[data-sonmai-background-layer\]/)
+  assert.match(css, /\[data-sonmai-background-host\]/)
+  assert.match(css, /isolation:\s*isolate/)
+  assert.match(css, /z-index:\s*1/)
   assert.match(css, /animation:/)
 })
 
@@ -65,6 +68,7 @@ test("background never animates the timeline scroll container", () => {
   assert.match(css, /position:\s*absolute/)
   assert.match(css, /pointer-events:\s*none/)
   assert.match(css, /inset:\s*0/)
+  assert.match(css, /\[data-sonmai-background-host\]/)
 })
 
 test("entrance targets a temporary marker attribute", () => {
@@ -83,11 +87,21 @@ test("hover lifts the surface and transitions its accent", () => {
   assert.match(css, /\[data-component=session-turn\]:hover/)
 })
 
-test("aura and panel rules expose state selectors", () => {
+test("aura and panel rules expose state selectors and visible panel keyframes", () => {
   const css = effectsCss(on({ background: "off", aura: true, panel: true }))
   assert.match(css, /\[data-state=active\]/)
   assert.match(css, /\[data-state=streaming\]/)
   assert.match(css, /\[data-slot=tabs-list\]/)
+  assert.match(css, /@keyframes sonmai-panel-enter/)
+  assert.match(css, /@keyframes sonmai-panel-exit/)
+  assert.match(css, /\[data-sonmai-panel-enter\]/)
+  assert.match(css, /\[data-sonmai-panel-exit\]/)
+})
+
+test("reduced motion neutralizes hover transforms", () => {
+  const css = effectsCss(on({ background: "off", hover: true }))
+  const neutraliser = css.slice(css.indexOf(":root[data-motion=reduce]"))
+  assert.match(neutraliser, /transform:\s*none\s*!important/)
 })
 
 test("the reduce-motion neutraliser covers plugin rules without a universal selector", () => {

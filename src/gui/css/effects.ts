@@ -10,6 +10,16 @@ const DRIFT = `@keyframes sonmai-drift {
   to   { background-position: 100% 50%; }
 }`
 
+const PANEL_ENTER = `@keyframes sonmai-panel-enter {
+  from { opacity: 0; transform: translateY(2px); }
+  to   { opacity: 1; transform: none; }
+}`
+
+const PANEL_EXIT = `@keyframes sonmai-panel-exit {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-2px); }
+}`
+
 const SPEED_DURATION: Record<Preset["effects"]["speed"], number> = {
   slow: 1.35,
   normal: 1,
@@ -58,6 +68,14 @@ export function effectsCss(p: Preset): string {
   const addBackground = (name: string, gradient: string, frames: string, duration: string) => {
     if (animated) keyframes.push(frames)
     rules.push({
+      target: " [data-sonmai-background-host]",
+      body: "position: relative; isolation: isolate;",
+    })
+    rules.push({
+      target: " [data-sonmai-background-host] > :not([data-sonmai-background-layer])",
+      body: "position: relative; z-index: 1;",
+    })
+    rules.push({
       target: " [data-sonmai-background-layer]",
       body: [
         "position: absolute;",
@@ -86,6 +104,14 @@ export function effectsCss(p: Preset): string {
       "26s",
     )
   } else if (e.background === "grain") {
+    rules.push({
+      target: " [data-sonmai-background-host]",
+      body: "position: relative; isolation: isolate;",
+    })
+    rules.push({
+      target: " [data-sonmai-background-host] > :not([data-sonmai-background-layer])",
+      body: "position: relative; z-index: 1;",
+    })
     rules.push({
       target: " [data-sonmai-background-layer]",
       body: [
@@ -135,9 +161,18 @@ export function effectsCss(p: Preset): string {
   }
 
   if (e.panel) {
+    if (animated) keyframes.push(PANEL_ENTER, PANEL_EXIT)
     rules.push({
       target: " [data-slot=tabs-list]",
       body: "transition: opacity calc(140ms * var(--sonmai-speed-duration)) ease, background-color calc(140ms * var(--sonmai-speed-duration)) ease;",
+    })
+    rules.push({
+      target: " [data-sonmai-panel-enter]",
+      body: animated ? "animation: sonmai-panel-enter calc(140ms * var(--sonmai-speed-duration)) ease-out both;" : "",
+    })
+    rules.push({
+      target: " [data-sonmai-panel-exit]",
+      body: animated ? "animation: sonmai-panel-exit calc(140ms * var(--sonmai-speed-duration)) ease-out both;" : "",
     })
     rules.push({
       target: " [data-slot=tabs-list][data-state=active]",
@@ -164,7 +199,12 @@ export function effectsCss(p: Preset): string {
   // targets so the app's spinners and feedback animations continue to run.
   if (rules.length > 0) {
     const reduced = rules.map((r) => `:root[data-motion=reduce][data-sonmai]${r.target}`).join(",\n")
+    const reducedTransform = rules
+      .filter((r) => r.target.includes(":hover"))
+      .map((r) => `:root[data-motion=reduce][data-sonmai]${r.target}`)
+      .join(",\n")
     blocks.push(`${reduced} {\n  animation: none !important;\n  transition: none !important;\n}`)
+    if (reducedTransform) blocks.push(`${reducedTransform} {\n  transform: none !important;\n}`)
   }
 
   return blocks.join("\n")
