@@ -3,6 +3,7 @@ import { createEffect } from "solid-js"
 import { definition } from "./gui/definition.ts"
 import { composeCss } from "./gui/compose.ts"
 import { createPointerLayer } from "./gui/pointer.ts"
+import { createEffectsRuntime } from "./gui/effects-runtime.ts"
 import { CURATED } from "./gui/theme.ts"
 import { Page } from "./gui/settings/page.tsx"
 import { searchEntries } from "./gui/settings/tabs.ts"
@@ -39,6 +40,13 @@ export default Plugin.define({
 
     const root = document.documentElement
     root.setAttribute("data-sonmai", "")
+
+    const runtime = createEffectsRuntime({ document, window })
+
+    createEffect(() => {
+      const preset = ctx.stores.preset.value
+      runtime.sync(preset)
+    })
 
     const pointer = createPointerLayer({
       root,
@@ -123,6 +131,7 @@ export default Plugin.define({
     })
 
     return () => {
+      runtime.dispose()
       pointer.dispose()
       root.removeAttribute("data-sonmai")
     }
