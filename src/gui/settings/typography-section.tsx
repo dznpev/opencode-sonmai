@@ -216,6 +216,7 @@ export function TypographySection(props: { preset: Preset; onChange: (patch: Par
         description={
           <span
             style={{
+              display: "block",
               "font-family": entry.stack,
               "font-size": "15px",
               "line-height": "1.5",

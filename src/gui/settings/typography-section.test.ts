@@ -33,3 +33,13 @@ test("numeric rows use the wide-row rule so their controls do not overflow the c
     )
   }
 })
+
+// The app puts `description` in a block div inside the copy slot. An inline span keeps
+// `white-space: nowrap` but ignores `overflow`/`text-overflow`, so a long sample paints
+// over the buttons; the preview must be a block box for the ellipsis to clip.
+test("the font preview is a block box so a long sample cannot touch the buttons", () => {
+  const at = SOURCE.indexOf('"font-family": entry.stack')
+  assert.ok(at >= 0, "the preview style is not rendered")
+  const style = SOURCE.slice(at - 300, at + 500)
+  assert.match(style, /display:\s*"block"/)
+})
