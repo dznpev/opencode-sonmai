@@ -45,13 +45,24 @@ Run before every release. A GUI plugin has no automated harness, so this list is
 
 ## Effects
 
-- [ ] Master off removes every animation.
-- [ ] Each background mode (aurora, grain, drift) animates behind the timeline.
-- [ ] Intensity 0 stops all motion; 100 is the strongest.
-- [ ] Entrance plays on a new message, and keeps playing while the composer has focus.
+- [ ] Master off removes every animation and removes the owned background layer.
+- [ ] Each background mode (aurora, grain, drift) appears behind the timeline; **Off** removes it.
+- [ ] Intensity 0 stops all motion; 100 is the strongest visible result.
+- [ ] Speed (**Slow / Normal / Fast**) changes effect timing without changing which effects are enabled.
+- [ ] Motion tier (**Off / Subtle / Standard / Expressive**) changes motion amplitude; **Off** leaves the effects configured but still.
+- [ ] Background opacity (**Low / Medium / High**) changes only the background layer's strength.
+- [ ] Aura adds the active/streaming session glow and can be disabled independently.
+- [ ] Entrance marks a new message once, and keeps playing while the composer has focus.
+- [ ] Hover lifts/highlights a session surface without moving its text; panel transitions affect the tabs panel only.
 - [ ] Turning the app's **Settings › Appearance › Reduce motion** to **On** stops motion while the master switch still reads enabled, and the section says so.
 - [ ] Setting Reduce motion back to System resumes motion (assuming the OS allows it).
 - [ ] Effects section shows "Reduced motion is on" when it is.
+
+### Effects host limitations
+
+- [ ] The runtime only targets the host's documented data attributes (`data-component`, `data-slot`, and the Sơn Mài background-layer marker); an app update that renames them may make one effect inert without making the window crash.
+- [ ] If the conversation or panel host is replaced while the plugin is enabled, the old host has no leftover markers, listeners, observer, or owned background layer, and the new host can receive effects.
+- [ ] A host that does not expose the expected selectors still opens safely; verify the controls remain editable and record the affected visual effect as unavailable rather than treating it as passed.
 
 ## Cursor
 
