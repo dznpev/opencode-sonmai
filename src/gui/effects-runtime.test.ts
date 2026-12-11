@@ -382,6 +382,54 @@ test("sync moves observation and owned state when the host changes", () => {
   runtime.dispose()
 })
 
+test("host resync cleans old-host marker timers, listeners, and attributes", () => {
+  const f = fixture()
+  const hostA = new FakeElement()
+  const hostB = new FakeElement()
+  f.document.body.appendChild(hostA)
+  f.document.body.appendChild(hostB)
+  let currentHost = hostA
+  const timers = new Set<number>()
+  let nextTimer = 1
+  const runtime = createEffectsRuntime({
+    ...f.options,
+    host: () => currentHost as unknown as NonNullable<EffectsRuntimeOptions["host"]> extends () => infer R ? R : never,
+    setTimeout: () => {
+      const id = nextTimer++
+      timers.add(id)
+      return id as unknown as ReturnType<typeof setTimeout>
+    },
+    clearTimeout: (id) => timers.delete(id as unknown as number),
+  })
+  runtime.sync(preset({ entrance: true, panel: true }))
+  const oldMessage = new FakeElement()
+  oldMessage.setAttribute("data-component", "user-message")
+  const oldPanel = new FakeElement()
+  oldPanel.setAttribute("data-slot", "tabs-list")
+  oldPanel.setAttribute("data-state", "inactive")
+  hostA.appendChild(oldMessage)
+  hostA.appendChild(oldPanel)
+  const oldObserver = FakeMutationObserver.instances.at(-1)
+  oldObserver?.emit({ addedNodes: [oldMessage], target: hostA })
+  oldPanel.setAttribute("data-state", "active")
+  oldObserver?.emit({ addedNodes: [], target: oldPanel, type: "attributes", attributeName: "data-state" })
+  assert.equal(oldMessage.hasAttribute("data-sonmai-entrance"), true)
+  assert.equal(oldPanel.hasAttribute("data-sonmai-panel-enter"), true)
+  assert.ok(oldMessage.listeners.get("animationend")?.size)
+  assert.ok(oldPanel.listeners.get("animationend")?.size)
+  assert.ok(timers.size > 0)
+
+  currentHost = hostB
+  runtime.sync(preset({ entrance: true, panel: true }))
+  assert.equal(oldMessage.hasAttribute("data-sonmai-entrance"), false)
+  assert.equal(oldPanel.hasAttribute("data-sonmai-panel-enter"), false)
+  assert.equal(oldPanel.hasAttribute("data-sonmai-panel-exit"), false)
+  assert.equal(oldMessage.listeners.get("animationend")?.size ?? 0, 0)
+  assert.equal(oldPanel.listeners.get("animationend")?.size ?? 0, 0)
+  assert.equal(timers.size, 0)
+  runtime.dispose()
+})
+
 test("state changes are idempotent and environmental pauses gate rAF", () => {
   const f = fixture()
   const runtime = createEffectsRuntime(f.options)

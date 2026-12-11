@@ -175,6 +175,24 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     }
   }
 
+  const cleanupMarkerState = (): void => {
+    for (const timer of markerTimers.values()) clearTimer(timer)
+    for (const timer of panelTimers.values()) clearTimer(timer)
+    for (const [node, listener] of markerListeners) {
+      node.removeEventListener("animationend", listener as EventListener)
+      node.removeAttribute(ENTRANCE)
+    }
+    for (const [node, listener] of panelListeners) {
+      node.removeEventListener("animationend", listener as EventListener)
+      node.removeAttribute(PANEL_ENTER)
+      node.removeAttribute(PANEL_EXIT)
+    }
+    markerTimers.clear()
+    panelTimers.clear()
+    markerListeners.clear()
+    panelListeners.clear()
+  }
+
   const markTemporarily = (node: ElementLike, attribute: string, animation: string, map: Map<ElementLike, Timer>): void => {
     if (attribute === PANEL_ENTER) removeMarker(node, PANEL_EXIT, panelTimers)
     if (attribute === PANEL_EXIT) removeMarker(node, PANEL_ENTER, panelTimers)
@@ -387,9 +405,8 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     if (nextHost !== host) {
       for (const observer of observers) observer.disconnect()
       observers.length = 0
+      cleanupMarkerState()
       removeLayer()
-      markerTimers.clear()
-      panelTimers.clear()
       host = nextHost
     }
     if (!host) {
@@ -435,19 +452,7 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     for (const observer of observers) observer.disconnect()
     observers.length = 0
     for (const unlisten of listeners) unlisten()
-    for (const timer of markerTimers.values()) clearTimer(timer)
-    for (const timer of panelTimers.values()) clearTimer(timer)
-    for (const [node, listener] of markerListeners) node.removeEventListener("animationend", listener as EventListener)
-    for (const [node, listener] of panelListeners) node.removeEventListener("animationend", listener as EventListener)
-    for (const node of markerListeners.keys()) node.removeAttribute(ENTRANCE)
-    for (const node of panelListeners.keys()) {
-      node.removeAttribute(PANEL_ENTER)
-      node.removeAttribute(PANEL_EXIT)
-    }
-    markerTimers.clear()
-    panelTimers.clear()
-    markerListeners.clear()
-    panelListeners.clear()
+    cleanupMarkerState()
     removeLayer()
     preset = null
     host = null

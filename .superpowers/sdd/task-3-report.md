@@ -14,6 +14,7 @@
 
 - `src/gui/effects-runtime.test.ts`
   - Added fake DOM/window/observer/media/frame infrastructure.
+  - Added regression coverage proving host re-sync cancels old-host marker timers, removes entrance/panel attributes, and unregisters animation listeners before the old host is abandoned.
   - Covers owned layer idempotence and disposal, one-time message entrance markers and cleanup, panel transition markers without `scrollTop` writes, semantic state idempotence, environmental rAF pause/resume, and disposal cleanup.
 
 ## Tests and verification
@@ -37,3 +38,4 @@
 - The controller records layer ownership explicitly: a pre-existing matching layer is reused but never removed; only a layer created by this runtime is removed during host changes, preset changes, or disposal.
 - Syncing to a different host disconnects the old observer, clears old marker state, removes only the old runtime-owned layer, and observes the new host.
 - Panel tracking is derived from the current selector result rather than retained in an unbounded strong cache.
+- Marker lifecycle cleanup is shared by host switching and disposal, so both paths cancel timers, remove attributes, and unregister animation listeners before clearing maps.
