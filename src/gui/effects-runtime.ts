@@ -71,15 +71,6 @@ function defaultCancelRaf(id: number): void {
   if (typeof cancelAnimationFrame === "function" && id !== 0) cancelAnimationFrame(id)
 }
 
-function defaultMatchMedia(query: string): MediaQueryList {
-  return typeof matchMedia === "function" ? matchMedia(query) : ({ matches: false } as MediaQueryList)
-}
-
-function contains(root: ElementLike, node: Node): boolean {
-  if (typeof (root as unknown as Element).contains === "function") return (root as unknown as Element).contains(node)
-  return true
-}
-
 export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): EffectsRuntime {
   const doc = options.document ?? (typeof document === "undefined" ? undefined : document)
   const win = options.window ?? (typeof window === "undefined" ? undefined : window)
@@ -101,7 +92,6 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
   let preset: Preset | null = null
   let disposed = false
   let rafId: number | null = null
-  let lastFrame = 0
   const pauseReasons = new Set<EffectsPauseReason>()
   const seenMessages = new WeakSet<object>()
   const markerTimers = new Map<ElementLike, Timer>()
@@ -251,6 +241,7 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
       .map((record) => record.target as unknown as ElementLike)
     const currentPanels = panelNodes()
     const actualChangedPanels = changedPanels.filter((panel) => currentPanels.includes(panel))
+    if (actualChangedPanels.length === 0) return
     const panels = currentPanels
     const active = actualChangedPanels.find((panel) => panel.getAttribute("data-state") === "active") ?? currentPanels.find((panel) => panel.getAttribute("data-state") === "active")
     if (!active) return
@@ -309,7 +300,7 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
   const frame = (time: number): void => {
     rafId = null
     if (disposed || blocked() || !preset?.effects.enabled || preset.effects.motionTier === "off") return
-    lastFrame = time || now()
+    void (time || now())
     rafId = raf(frame)
   }
 
@@ -458,6 +449,5 @@ export function createEffectsRuntime(options: EffectsRuntimeOptions = {}): Effec
     host = null
   }
 
-  void lastFrame
   return { sync, setState, pause, resume, dispose }
 }

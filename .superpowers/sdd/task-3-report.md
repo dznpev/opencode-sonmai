@@ -19,8 +19,8 @@
 
 ## Tests and verification
 
-- `node --test src/gui/effects-runtime.test.ts` — passed: 4/4.
-- `npm test` — passed: 178/178.
+- `node --test src/gui/effects-runtime.test.ts` — passed: 10/10.
+- `npm test` — passed: 184/184.
 - `npx tsc --noEmit` — passed.
 - `git diff --check` — passed.
 
